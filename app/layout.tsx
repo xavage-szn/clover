@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import "@/app/globals.css";
+import { ToastProvider } from "@/components/ui/toast";
+import { ShaderBackground } from "@/components/ui/light-amber-aurora-shader-background";
+
+export const metadata: Metadata = {
+  title: {
+    default: "Clover — Invest in small agriculture",
+    template: "%s · Clover",
+  },
+  description:
+    "Clover connects small agro businesses with investors. List opportunities, negotiate offers, and release funds with investor approval.",
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <ShaderBackground className="pointer-events-none fixed inset-0 -z-10 h-screen w-full" />
+        <ToastProvider>{children}</ToastProvider>
+      </body>
+    </html>
+  );
+}

@@ -1,0 +1,366 @@
+export type UserRole = "farmer" | "investor" | "admin";
+export type KycStatus = "not_started" | "pending" | "verified" | "rejected";
+export type ListingStatus =
+  | "draft"
+  | "pending_review"
+  | "active"
+  | "funded"
+  | "closed"
+  | "rejected";
+export type FundingModel = "equity" | "fixed_gain";
+export type InvestmentStatus = "active" | "completed" | "cancelled";
+export type DisbursementStatus =
+  | "pending"
+  | "approved"
+  | "rejected"
+  | "disbursed"
+  | "failed";
+export type VoteChoice = "approve" | "reject";
+export type TransactionType =
+  | "deposit"
+  | "investment"
+  | "investment_return"
+  | "disbursement"
+  | "refund";
+export type TransactionStatus = "pending" | "completed" | "failed";
+export type DisputeStatus = "open" | "under_review" | "resolved" | "closed";
+export type OfferStatus = "pending" | "countered" | "accepted" | "rejected";
+
+export interface Profile {
+  id: string;
+  role: UserRole;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  date_of_birth: string | null;
+  address: string | null;
+  city: string | null;
+  state: string | null;
+  id_type: string | null;
+  id_number: string | null;
+  bank_name: string | null;
+  bank_account_number: string | null;
+  bank_account_name: string | null;
+  kyc_status: KycStatus;
+  kyc_submitted_at: string | null;
+  kyc_reviewed_at: string | null;
+  kyc_rejection_reason: string | null;
+  avatar_url: string | null;
+  farm_name: string | null;
+  farm_size_hectares: number | null;
+  primary_crop: string | null;
+  preferred_sector: string | null;
+  investment_budget: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Wallet {
+  id: string;
+  user_id: string;
+  balance: number;
+  escrow_balance: number;
+  mediation_balance: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Listing {
+  id: string;
+  farmer_id: string;
+  title: string;
+  description: string;
+  category: string;
+  location: string | null;
+  funding_model: FundingModel;
+  amount_requested: number;
+  amount_raised: number;
+  equity_offered: number | null;
+  fixed_gain_rate: number | null;
+  duration_months: number;
+  target_date: string | null;
+  status: ListingStatus;
+  rejection_reason: string | null;
+  image_urls: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Investment {
+  id: string;
+  listing_id: string;
+  investor_id: string;
+  amount: number;
+  status: InvestmentStatus;
+  created_at: string;
+}
+
+export interface DisbursementRequest {
+  id: string;
+  listing_id: string;
+  farmer_id: string;
+  amount: number;
+  purpose: string;
+  bank_name: string;
+  bank_account_number: string;
+  bank_account_name: string;
+  status: DisbursementStatus;
+  voting_ends_at: string;
+  paystack_reference: string | null;
+  failure_reason: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DisbursementVote {
+  id: string;
+  request_id: string;
+  investor_id: string;
+  vote: VoteChoice;
+  created_at: string;
+}
+
+export interface Transaction {
+  id: string;
+  user_id: string;
+  type: TransactionType;
+  amount: number;
+  status: TransactionStatus;
+  reference: string;
+  paystack_reference: string | null;
+  description: string | null;
+  listing_id: string | null;
+  disbursement_request_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Dispute {
+  id: string;
+  raised_by: string;
+  listing_id: string | null;
+  investment_id: string | null;
+  disbursement_request_id: string | null;
+  subject: string;
+  description: string;
+  status: DisputeStatus;
+  resolution: string | null;
+  resolved_by: string | null;
+  created_at: string;
+  updated_at: string;
+  resolved_at: string | null;
+}
+
+export interface Offer {
+  id: string;
+  listing_id: string;
+  investor_id: string;
+  farmer_id: string;
+  amount: number;
+  equity_offered: number | null;
+  fixed_gain_rate: number | null;
+  duration_months: number;
+  status: OfferStatus;
+  latest_message: string | null;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OfferMessage {
+  id: string;
+  offer_id: string;
+  sender_id: string;
+  body: string;
+  offer_snapshot: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface Notification {
+  id: string;
+  user_id: string;
+  title: string;
+  body: string;
+  href: string | null;
+  read: boolean;
+  created_at: string;
+}
+
+export interface AdminAuditLog {
+  id: string;
+  admin_id: string;
+  action: string;
+  target_type: string;
+  target_id: string | null;
+  details: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface Database {
+  public: {
+    Tables: {
+      profiles: {
+        Row: Profile;
+        Insert: Omit<Profile, "created_at" | "updated_at"> & {
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Profile>;
+        Relationships: [];
+      };
+      wallets: {
+        Row: Wallet;
+        Insert: Omit<Wallet, "id" | "created_at" | "updated_at"> & {
+          id?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Wallet>;
+        Relationships: [];
+      };
+      listings: {
+        Row: Listing;
+        Insert: Omit<Listing, "id" | "created_at" | "updated_at" | "amount_raised" | "status" | "rejection_reason" | "image_urls"> & {
+          id?: string;
+          amount_raised?: number;
+          status?: ListingStatus;
+          rejection_reason?: string | null;
+          image_urls?: string[];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Listing>;
+        Relationships: [];
+      };
+      investments: {
+        Row: Investment;
+        Insert: Omit<Investment, "id" | "created_at" | "status"> & {
+          id?: string;
+          status?: InvestmentStatus;
+          created_at?: string;
+        };
+        Update: Partial<Investment>;
+        Relationships: [];
+      };
+      disbursement_requests: {
+        Row: DisbursementRequest;
+        Insert: Omit<
+          DisbursementRequest,
+          "id" | "created_at" | "updated_at" | "status" | "paystack_reference" | "failure_reason"
+        > & {
+          id?: string;
+          status?: DisbursementStatus;
+          paystack_reference?: string | null;
+          failure_reason?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<DisbursementRequest>;
+        Relationships: [];
+      };
+      disbursement_votes: {
+        Row: DisbursementVote;
+        Insert: Omit<DisbursementVote, "id" | "created_at"> & {
+          id?: string;
+          created_at?: string;
+        };
+        Update: Partial<DisbursementVote>;
+        Relationships: [];
+      };
+      transactions: {
+        Row: Transaction;
+        Insert: Omit<Transaction, "id" | "created_at" | "updated_at" | "status" | "metadata"> & {
+          id?: string;
+          status?: TransactionStatus;
+          metadata?: Record<string, unknown>;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Transaction>;
+        Relationships: [];
+      };
+      disputes: {
+        Row: Dispute;
+        Insert: Omit<
+          Dispute,
+          "id" | "created_at" | "updated_at" | "status" | "resolution" | "resolved_by" | "resolved_at"
+        > & {
+          id?: string;
+          status?: DisputeStatus;
+          resolution?: string | null;
+          resolved_by?: string | null;
+          resolved_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Dispute>;
+        Relationships: [];
+      };
+      offers: {
+        Row: Offer;
+        Insert: Omit<Offer, "id" | "created_at" | "updated_at" | "status" | "latest_message" | "updated_by"> & {
+          id?: string;
+          status?: OfferStatus;
+          latest_message?: string | null;
+          updated_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<Offer>;
+        Relationships: [];
+      };
+      offer_messages: {
+        Row: OfferMessage;
+        Insert: Omit<OfferMessage, "id" | "created_at" | "offer_snapshot"> & {
+          id?: string;
+          offer_snapshot?: Record<string, unknown>;
+          created_at?: string;
+        };
+        Update: Partial<OfferMessage>;
+        Relationships: [];
+      };
+      notifications: {
+        Row: Notification;
+        Insert: Omit<Notification, "id" | "created_at" | "read"> & {
+          id?: string;
+          read?: boolean;
+          created_at?: string;
+        };
+        Update: Partial<Notification>;
+        Relationships: [];
+      };
+      admin_audit_log: {
+        Row: AdminAuditLog;
+        Insert: Omit<AdminAuditLog, "id" | "created_at"> & {
+          id?: string;
+          created_at?: string;
+        };
+        Update: Partial<AdminAuditLog>;
+        Relationships: [];
+      };
+    };
+    Views: Record<string, never>;
+    Functions: Record<string, never>;
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+    Relationships: [];
+  };
+}
+
+export type ListingWithFarmer = Listing & {
+  profiles: Pick<Profile, "id" | "full_name" | "avatar_url" | "city" | "state"> | null;
+};
+
+export type InvestmentWithListing = Investment & {
+  listings: Listing | null;
+};
+
+export type DisbursementWithListing = DisbursementRequest & {
+  listings: Listing | null;
+};
+
+export type DisputeWithUsers = Dispute & {
+  profiles: Pick<Profile, "id" | "full_name" | "email" | "role"> | null;
+  listings: Pick<Listing, "id" | "title"> | null;
+};

@@ -8,7 +8,6 @@ import {
   ArrowRight,
   CalendarDays,
   Check,
-  CheckCircle2,
   CreditCard,
   Hash,
   Landmark,
@@ -24,13 +23,6 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -124,7 +116,6 @@ export function SignUpForm() {
   const [values, setValues] = React.useState<FormValues>(initialValues);
   const [errors, setErrors] = React.useState<FieldErrors>({});
   const [loading, setLoading] = React.useState(false);
-  const [sentTo, setSentTo] = React.useState<string | null>(null);
 
   const { minDate, maxDate } = React.useMemo(() => {
     const today = new Date();
@@ -203,46 +194,39 @@ export function SignUpForm() {
 
     try {
       const data = parsed.data;
+      const response = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      const result = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        toast({
+          title: "We couldn't create your account",
+          description: result.error ?? "Please try again.",
+          variant: "error",
+        });
+        return;
+      }
+
       const supabase = createClient();
-      const { data: result, error } = await supabase.auth.signUp({
+      const { error: signInError } = await supabase.auth.signInWithPassword({
         email: data.email,
         password: data.password,
-        options: {
-          data: {
-            role: data.role,
-            full_name: data.full_name,
-            phone: data.phone,
-            date_of_birth: data.date_of_birth,
-            address: data.address,
-            city: data.city,
-            state: data.state,
-            id_type: data.id_type,
-            id_number: data.id_number,
-            bank_name: data.bank_name,
-            bank_account_number: data.bank_account_number,
-            bank_account_name: data.bank_account_name,
-            farm_name: data.farm_name,
-            farm_size_hectares: data.farm_size_hectares,
-            primary_crop: data.primary_crop,
-            preferred_sector: data.preferred_sector,
-            investment_budget: data.investment_budget,
-          },
-        },
       });
-
-      if (error) {
-        toast({ title: "We couldn't create your account", description: error.message, variant: "error" });
+      if (signInError) {
+        toast({
+          title: "Account created — sign in",
+          description: "Your account is ready. Please sign in with your email and password.",
+          variant: "info",
+        });
+        router.push("/signin");
         return;
       }
 
-      if (result.session) {
-        toast({ title: "Welcome to Clover", description: "Your account is ready.", variant: "success" });
-        router.push("/");
-        router.refresh();
-        return;
-      }
-
-      setSentTo(data.email);
+      toast({ title: "Welcome to Clover", description: "Your account is ready.", variant: "success" });
+      router.push("/");
+      router.refresh();
     } catch (error) {
       toast({
         title: "Something went wrong",
@@ -256,58 +240,32 @@ export function SignUpForm() {
 
   return (
     <main className="min-h-screen bg-transparent">
-      <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center px-4 py-10 sm:px-6">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-foreground text-background shadow-sm">
-            <Sprout className="size-6" />
-          </div>
-          <p className="mt-3 text-xl font-semibold tracking-tight">Clover</p>
-          <p className="mt-1 text-sm text-muted-foreground">Grow together. Prosper together.</p>
+      <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center px-4 py-12 sm:px-6">
+        <div className="mb-10 flex flex-col items-center text-center">
+          <Link href="/" className="inline-flex">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/clover.png" alt="clover" className="h-12 w-auto brightness-0" />
+          </Link>
+          <p className="mt-3 text-sm text-muted-foreground">Grow together. Prosper together.</p>
         </div>
 
-        {sentTo ? (
-          <Card className="animate-scale-in border-neutral-200 shadow-sm">
-            <CardHeader className="items-center space-y-1.5 text-center">
-              <div className="mb-2 flex size-12 items-center justify-center rounded-full bg-secondary">
-                <CheckCircle2 className="size-6" />
-              </div>
-              <CardTitle className="text-2xl tracking-tight">Check your email</CardTitle>
-              <CardDescription>
-                We sent a confirmation link to your email address.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5 text-center">
-              <p className="text-sm text-muted-foreground">
-                Open the link in the email sent to <span className="font-medium text-foreground">{sentTo}</span> to confirm your account and start using Clover.
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Didn&apos;t receive it? Check your spam folder or try signing up again.
-              </p>
-              <Button asChild variant="outline" className="w-full">
-                <Link href="/signin">Back to sign in</Link>
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <Card className="animate-fade-up border-neutral-200 shadow-sm">
-            <CardHeader className="space-y-1.5">
-              <div className="flex items-center justify-between gap-3">
-                <Badge variant="secondary">Step {step} of 2</Badge>
-                <span className="text-xs text-muted-foreground">
-                  {step === 1 ? "Account type" : "Your details"}
-                </span>
-              </div>
-              <CardTitle className="text-2xl tracking-tight">
-                {step === 1 ? "How will you use Clover?" : "Create your account"}
-              </CardTitle>
-              <CardDescription>
-                {step === 1
-                  ? "Choose one to tailor your experience. You can't change this later."
-                  : "Tell us a little about yourself so we can verify your identity."}
-              </CardDescription>
-            </CardHeader>
+        <div key={step} className="animate-stage">
+          <div className="mb-8 flex flex-wrap items-center justify-between gap-3 border-b border-black/15 pb-5">
+            <Badge variant="outline">Step {step} of 2</Badge>
+            <span className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+              {step === 1 ? "Account type" : "Your details"}
+            </span>
+          </div>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            {step === 1 ? "How will you use Clover?" : "Create your account"}
+          </h1>
+          <p className="mt-3 text-sm text-muted-foreground">
+            {step === 1
+              ? "Choose one to tailor your experience. You can't change this later."
+              : "Tell us a little about yourself. No email verification is needed for this test site."}
+          </p>
 
-            <CardContent>
+          <div className="mt-10">
               {step === 1 ? (
                 <div className="space-y-6">
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -326,7 +284,7 @@ export function SignUpForm() {
                             "relative flex min-h-44 flex-col items-start gap-3 rounded-xl border p-5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                             selected
                               ? "border-foreground bg-secondary/60 ring-1 ring-foreground"
-                              : "border-neutral-200 bg-background hover:border-neutral-400 hover:bg-secondary/30"
+                              : "border-black/20 bg-white/40 hover:border-black hover:bg-white/60"
                           )}
                         >
                           <span
@@ -711,9 +669,8 @@ export function SignUpForm() {
                   </p>
                 </form>
               )}
-            </CardContent>
-          </Card>
-        )}
+          </div>
+        </div>
       </div>
     </main>
   );

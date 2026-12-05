@@ -107,6 +107,38 @@
   animation: aurora-drift 16s ease-in-out infinite;
 }
 
+@keyframes page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.animate-page {
+  animation: page-in 0.35s ease-out both;
+}
+
+@keyframes auth-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); filter: blur(6px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+.animate-auth {
+  animation: auth-in 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes stage-in {
+  from { opacity: 0; transform: translateX(26px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.animate-stage {
+  animation: stage-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes morph-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1); }
+}
+.animate-morph {
+  animation: morph-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @keyframes clover-fade-up {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }

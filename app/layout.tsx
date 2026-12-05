@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "@/app/globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { ShaderBackground } from "@/components/ui/light-amber-aurora-shader-background";
+import { PageTransition } from "@/components/layout/page-transition";
 
 export const metadata: Metadata = {
   title: {
@@ -18,7 +19,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <ShaderBackground className="pointer-events-none fixed inset-0 z-0 h-screen w-full rotate-180" />
         <div className="relative z-10">
-          <ToastProvider>{children}</ToastProvider>
+          <ToastProvider>
+            <PageTransition>{children}</PageTransition>
+          </ToastProvider>
         </div>
       </body>
     </html>

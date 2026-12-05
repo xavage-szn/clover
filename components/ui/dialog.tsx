@@ -45,7 +45,7 @@ export function Dialog({
         aria-modal="true"
         aria-label={title}
         className={cn(
-          "animate-scale-in relative z-10 w-full max-w-lg rounded-lg border bg-background shadow-xl",
+          "animate-morph relative z-10 w-full max-w-lg rounded-2xl border bg-card shadow-xl",
           className
         )}
       >

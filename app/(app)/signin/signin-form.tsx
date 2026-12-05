@@ -3,15 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Loader2, Lock, Mail, Sprout } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
@@ -31,11 +24,7 @@ export function SignInForm() {
   React.useEffect(() => {
     const message = new URLSearchParams(window.location.search).get("error");
     if (message) {
-      toast({
-        title: "We couldn't sign you in",
-        description: message,
-        variant: "error",
-      });
+      toast({ title: "We couldn't sign you in", description: message, variant: "error" });
     }
   }, [toast]);
 
@@ -50,10 +39,7 @@ export function SignInForm() {
     const parsed = signInSchema.safeParse(values);
     if (!parsed.success) {
       const fields = parsed.error.flatten().fieldErrors;
-      setErrors({
-        email: fields.email?.[0],
-        password: fields.password?.[0],
-      });
+      setErrors({ email: fields.email?.[0], password: fields.password?.[0] });
       return;
     }
 
@@ -87,74 +73,85 @@ export function SignInForm() {
 
   return (
     <main className="min-h-screen bg-transparent">
-      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-10 sm:px-6">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-foreground text-background shadow-sm">
-            <Sprout className="size-6" />
+      <div className="mx-auto flex min-h-screen w-full max-w-lg flex-col justify-center px-4 py-12 sm:px-6">
+        <div className="animate-auth">
+          <div className="mb-12 flex flex-col items-center text-center">
+            <Link href="/" className="inline-flex">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/clover.png" alt="clover" className="h-14 w-auto brightness-0" />
+            </Link>
+            <p className="mt-4 text-sm text-muted-foreground">Grow together. Prosper together.</p>
           </div>
-          <p className="mt-3 text-xl font-semibold tracking-tight">Clover</p>
-          <p className="mt-1 text-sm text-muted-foreground">Grow together. Prosper together.</p>
-        </div>
 
-        <Card className="border-neutral-200 shadow-sm">
-          <CardHeader className="space-y-1.5">
-            <CardTitle className="text-2xl tracking-tight">Welcome back</CardTitle>
-            <CardDescription>Sign in to continue to your Clover account.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <form onSubmit={handleSubmit} noValidate className="space-y-4">
-              <FormField label="Email address" htmlFor="signin-email" error={errors.email} required>
-                <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    id="signin-email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                    className="pl-9"
-                    value={values.email}
-                    onChange={(event) => update("email", event.target.value)}
-                    aria-invalid={Boolean(errors.email)}
-                  />
-                </div>
-              </FormField>
+          <div className="mb-10 text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+              Welcome back
+            </p>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Sign in to Clover</h1>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Continue to your opportunities, offers and portfolio.
+            </p>
+          </div>
 
-              <FormField label="Password" htmlFor="signin-password" error={errors.password} required>
-                <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    id="signin-password"
-                    type="password"
-                    autoComplete="current-password"
-                    placeholder="Enter your password"
-                    className="pl-9"
-                    value={values.password}
-                    onChange={(event) => update("password", event.target.value)}
-                    aria-invalid={Boolean(errors.password)}
-                  />
-                </div>
-              </FormField>
+          <form onSubmit={handleSubmit} noValidate className="space-y-7">
+            <FormField label="Email address" htmlFor="signin-email" error={errors.email} required>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="signin-email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  placeholder="you@example.com"
+                  className="h-12 rounded-full border-black/20 bg-white/50 pl-11"
+                  value={values.email}
+                  onChange={(event) => update("email", event.target.value)}
+                  aria-invalid={Boolean(errors.email)}
+                />
+              </div>
+            </FormField>
 
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? <Loader2 className="size-4 animate-spin" /> : null}
-                Sign in
-                {!loading ? <ArrowRight className="size-4" /> : null}
-              </Button>
-            </form>
+            <FormField label="Password" htmlFor="signin-password" error={errors.password} required>
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  id="signin-password"
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  className="h-12 rounded-full border-black/20 bg-white/50 pl-11"
+                  value={values.password}
+                  onChange={(event) => update("password", event.target.value)}
+                  aria-invalid={Boolean(errors.password)}
+                />
+              </div>
+            </FormField>
 
-            <p className="text-center text-sm text-muted-foreground">
+            <Button type="submit" className="h-12 w-full" disabled={loading}>
+              {loading ? <Loader2 className="size-4 animate-spin" /> : null}
+              {loading ? "Signing in…" : "Sign in"}
+              {!loading ? <ArrowRight className="size-4" /> : null}
+            </Button>
+          </form>
+
+          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-black/15 pt-6 text-sm">
+            <p className="text-muted-foreground">
               New to Clover?{" "}
               <Link href="/signup" className="font-medium text-foreground hover:underline">
                 Create an account
               </Link>
             </p>
-          </CardContent>
-        </Card>
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/">
+                <ArrowLeft /> Back to home
+              </Link>
+            </Button>
+          </div>
 
-        <p className="mt-8 text-center text-xs text-muted-foreground">
-          Your investments are held in escrow and disbursed only with investor approval.
-        </p>
+          <p className="mt-10 text-center text-xs text-muted-foreground">
+            Invested funds are held in escrow and only released when both parties agree.
+          </p>
+        </div>
       </div>
     </main>
   );

@@ -86,7 +86,7 @@ export function SignInForm() {
   }
 
   return (
-    <main className="min-h-screen bg-background">
+    <main className="min-h-screen bg-transparent">
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-4 py-10 sm:px-6">
         <div className="mb-8 flex flex-col items-center text-center">
           <div className="flex size-11 items-center justify-center rounded-xl bg-foreground text-background shadow-sm">

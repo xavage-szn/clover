@@ -16,8 +16,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
-        <ShaderBackground className="pointer-events-none fixed inset-0 -z-10 h-screen w-full" />
-        <ToastProvider>{children}</ToastProvider>
+        <ShaderBackground className="pointer-events-none fixed inset-0 z-0 h-screen w-full rotate-180" />
+        <div className="relative z-10">
+          <ToastProvider>{children}</ToastProvider>
+        </div>
       </body>
     </html>
   );

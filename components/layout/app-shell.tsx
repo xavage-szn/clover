@@ -105,7 +105,7 @@ export function AppShell({
 
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r bg-background transition-transform duration-200 lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-black bg-transparent transition-transform duration-200 lg:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -150,7 +150,7 @@ export function AppShell({
         </nav>
 
         <div className="border-t p-4">
-          <div className="rounded-md bg-secondary p-3">
+          <div className="rounded-md border border-black bg-white/30 p-3">
             <div className="flex items-center gap-2 text-xs font-semibold">
               <Landmark className="size-3.5" />
               Funds in escrow
@@ -163,7 +163,7 @@ export function AppShell({
       </aside>
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b-2 border-black bg-background/85 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b-2 border-black bg-transparent px-4 sm:px-6">
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -191,7 +191,7 @@ export function AppShell({
             </Button>
             <Link
               href="/wallet?deposit=open"
-              className="flex items-center gap-2 rounded-full border border-black bg-white/80 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black hover:text-white"
+              className="flex items-center gap-2 rounded-full border border-black bg-white/40 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black hover:text-white"
             >
               <Wallet className="size-3.5" />
               <span className="hidden tabular-nums sm:inline">{formatCurrency(balance)}</span>

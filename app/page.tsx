@@ -58,19 +58,19 @@ function Intro({ signedIn }: { signedIn: boolean }) {
           <Button asChild>
             <Link href="/signup">Create an account <ArrowRight /></Link>
           </Button>
-          <Button asChild variant="outline" className="bg-white/80">
+          <Button asChild variant="outline" className="bg-white/40">
             <Link href="/signin">Sign in</Link>
           </Button>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <span className="flex items-center gap-2 rounded-full border border-black bg-white/80 px-3 py-1.5 text-xs font-medium">
+          <span className="flex items-center gap-2 rounded-full border border-black bg-white/40 px-3 py-1.5 text-xs font-medium">
             <Wallet className="size-3.5" /> Negotiate your own terms
           </span>
-          <span className="flex items-center gap-2 rounded-full border border-black bg-white/80 px-3 py-1.5 text-xs font-medium">
+          <span className="flex items-center gap-2 rounded-full border border-black bg-white/40 px-3 py-1.5 text-xs font-medium">
             <Landmark className="size-3.5" /> Escrow protected
           </span>
-          <span className="flex items-center gap-2 rounded-full border border-black bg-white/80 px-3 py-1.5 text-xs font-medium">
+          <span className="flex items-center gap-2 rounded-full border border-black bg-white/40 px-3 py-1.5 text-xs font-medium">
             <ShieldCheck className="size-3.5" /> Verified farms
           </span>
         </div>

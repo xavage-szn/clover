@@ -57,7 +57,7 @@ export function OpportunitiesFeed({
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search opportunities"
-            className="pl-9 bg-white/80"
+            className="pl-9 bg-white/50"
             aria-label="Search opportunities"
           />
         </div>
@@ -90,7 +90,7 @@ export function OpportunitiesFeed({
               <Card
                 key={listing.id}
                 className={cn(
-                  "animate-fade-up bg-white/85 backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:shadow-lg",
+                  "animate-fade-up bg-white/50 backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:shadow-lg",
                   index > 5 && "animation-delay-100"
                 )}
               >
@@ -133,7 +133,7 @@ export function OpportunitiesFeed({
                       {listing.duration_months} mo
                     </span>
                   </div>
-                  <Button asChild variant="outline" className="w-full bg-white">
+                  <Button asChild variant="outline" className="w-full bg-white/50">
                     <Link href={`/listings/${listing.id}`}>
                       View opportunity <ArrowUpRight className="size-4" />
                     </Link>

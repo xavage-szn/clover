@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import type { ListingWithFarmer } from "@/lib/types";
+import { DEMO_LISTINGS } from "@/lib/mock/explore-listings";
 import { ListingsBrowser } from "./listings-browser";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,9 @@ export default async function ListingsPage() {
     .eq("status", "active")
     .order("created_at", { ascending: false });
 
-  const listings = error ? [] : ((data ?? []) as unknown as ListingWithFarmer[]);
+  const live = error ? [] : ((data ?? []) as unknown as ListingWithFarmer[]);
+  // Real opportunities first, then illustrative stubs so the marketplace is never empty.
+  const listings = [...live, ...DEMO_LISTINGS];
 
   return <ListingsBrowser listings={listings} />;
 }

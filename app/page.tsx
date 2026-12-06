@@ -24,7 +24,6 @@ import { PublicHeader } from "@/components/layout/public-header";
 import { OpportunitiesFeed, type FeedListing } from "@/components/listings/opportunities-feed";
 import { CountUp } from "@/components/landing/count-up";
 import { Reveal } from "@/components/landing/reveal";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient, getProfile } from "@/lib/supabase/server";
 import type { Listing, Profile } from "@/lib/types";
 
@@ -32,33 +31,13 @@ export const dynamic = "force-dynamic";
 
 type Stats = { users: number; volume: number; opportunities: number; funded: number };
 
-async function loadStats(): Promise<Stats> {
-  const empty: Stats = { users: 0, volume: 0, opportunities: 0, funded: 0 };
-  try {
-    const admin = createAdminClient() as unknown as SupabaseClient;
-    const [users, transactions, listings, investments] = await Promise.all([
-      admin.from("profiles").select("id", { count: "exact", head: true }),
-      admin.from("transactions").select("amount, status, type"),
-      admin.from("listings").select("id", { count: "exact", head: true }).eq("status", "active"),
-      admin.from("investments").select("amount"),
-    ]);
-    const volume = ((transactions.data ?? []) as { amount: number; status: string }[])
-      .filter((row) => row.status === "completed")
-      .reduce((sum, row) => sum + Number(row.amount), 0);
-    const funded = ((investments.data ?? []) as { amount: number }[]).reduce(
-      (sum, row) => sum + Number(row.amount),
-      0
-    );
-    return {
-      users: users.count ?? 0,
-      volume,
-      opportunities: listings.count ?? 0,
-      funded,
-    };
-  } catch {
-    return empty;
-  }
-}
+// Illustrative landing-page numbers. They are mock figures for the demo, not live platform data.
+const MOCK_STATS: Stats = {
+  users: 12_480,
+  volume: 184_500_000,
+  opportunities: 326,
+  funded: 96_250_000,
+};
 
 async function loadListings(): Promise<FeedListing[]> {
   const supabase = createClient() as unknown as SupabaseClient;
@@ -503,7 +482,7 @@ function Landing({ stats, listings }: { stats: Stats; listings: FeedListing[] })
 
 export default async function HomePage() {
   const profile = await getProfile().catch(() => null);
-  const [listings, stats] = await Promise.all([loadListings(), loadStats()]);
+  const listings = await loadListings();
 
   if (profile) {
     const walletResult = await (createClient() as unknown as SupabaseClient)
@@ -544,5 +523,5 @@ export default async function HomePage() {
     );
   }
 
-  return <Landing stats={stats} listings={listings} />;
+  return <Landing stats={MOCK_STATS} listings={listings} />;
 }

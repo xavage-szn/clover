@@ -13,10 +13,12 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { getDemoListing } from "@/lib/mock/explore-listings";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
 import type { ListingWithFarmer } from "@/lib/types";
 import { formatCurrency, formatDate, percent } from "@/lib/utils";
@@ -44,22 +46,28 @@ type InvestorRow = {
 };
 
 export default async function ListingDetailPage({ params }: { params: { id: string } }) {
+  const demo = getDemoListing(params.id);
   const supabase = createClient();
-  const { data } = await supabase
-    .from("listings")
-    .select("*, profiles(id, full_name, avatar_url, city, state)")
-    .eq("id", params.id)
-    .maybeSingle();
+  let listing: ListingWithFarmer | null = demo;
+  let investors: InvestorRow[] = [];
 
-  const listing = data as unknown as ListingWithFarmer | null;
+  if (!demo) {
+    const { data } = await supabase
+      .from("listings")
+      .select("*, profiles(id, full_name, avatar_url, city, state)")
+      .eq("id", params.id)
+      .maybeSingle();
+    listing = data as unknown as ListingWithFarmer | null;
+    if (!listing) notFound();
+
+    const { data: investmentsData } = await supabase
+      .from("investments")
+      .select("id, investor_id, amount, created_at, profiles(id, full_name)")
+      .eq("listing_id", listing.id)
+      .order("created_at", { ascending: false });
+    investors = (investmentsData ?? []) as unknown as InvestorRow[];
+  }
   if (!listing) notFound();
-
-  const { data: investmentsData } = await supabase
-    .from("investments")
-    .select("id, investor_id, amount, created_at, profiles(id, full_name)")
-    .eq("listing_id", listing.id)
-    .order("created_at", { ascending: false });
-  const investors = (investmentsData ?? []) as unknown as InvestorRow[];
 
   const user = await getSessionUser();
   const progress = percent(listing.amount_raised, listing.amount_requested);
@@ -233,18 +241,35 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
         </div>
 
         <aside className="lg:sticky lg:top-6 lg:self-start">
-          <OfferForm
-            listingId={listing.id}
-            farmerId={listing.farmer_id}
-            status={listing.status}
-            userId={user?.id ?? null}
-            fundingModel={listing.funding_model}
-            equityOffered={listing.equity_offered}
-            fixedGainRate={listing.fixed_gain_rate}
-            durationMonths={listing.duration_months}
-            amountRequested={listing.amount_requested}
-            farmerName={listing.profiles?.full_name ?? "the farmer"}
-          />
+          {demo ? (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Demo opportunity</CardTitle>
+                <CardDescription>
+                  This is an illustrative listing used to show how the marketplace looks. It cannot
+                  receive offers.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button asChild className="w-full">
+                  <Link href="/listings">Browse live opportunities</Link>
+                </Button>
+              </CardContent>
+            </Card>
+          ) : (
+            <OfferForm
+              listingId={listing.id}
+              farmerId={listing.farmer_id}
+              status={listing.status}
+              userId={user?.id ?? null}
+              fundingModel={listing.funding_model}
+              equityOffered={listing.equity_offered}
+              fixedGainRate={listing.fixed_gain_rate}
+              durationMonths={listing.duration_months}
+              amountRequested={listing.amount_requested}
+              farmerName={listing.profiles?.full_name ?? "the farmer"}
+            />
+          )}
           <div className="mt-4 rounded-lg border bg-secondary/30 p-4 text-xs leading-relaxed text-muted-foreground">
             <p className="mb-1.5 flex items-center gap-1.5 font-medium text-foreground">
               {listing.funding_model === "equity" ? <Sprout className="size-3.5" /> : <TrendingUp className="size-3.5" />}

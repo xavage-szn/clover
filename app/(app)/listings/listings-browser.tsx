@@ -28,6 +28,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Select } from "@/components/ui/select";
 import { LISTING_CATEGORIES } from "@/lib/constants";
+import { isDemoListingId } from "@/lib/mock/explore-listings";
 import type { ListingWithFarmer } from "@/lib/types";
 import { formatCurrency, percent, truncate } from "@/lib/utils";
 
@@ -79,7 +80,7 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-5">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">
@@ -150,9 +151,16 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
                 <Card className="h-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
                   <CardHeader className="pb-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <Badge variant="secondary" className="text-[11px]">
-                        {listing.category}
-                      </Badge>
+                      <div className="flex items-center gap-1.5">
+                        <Badge variant="secondary" className="text-[11px]">
+                          {listing.category}
+                        </Badge>
+                        {isDemoListingId(listing.id) ? (
+                          <Badge variant="outline" className="text-[11px]">
+                            Demo
+                          </Badge>
+                        ) : null}
+                      </div>
                       <Badge
                         variant={listing.funding_model === "equity" ? "outline" : "default"}
                         className="gap-1 text-[11px]"

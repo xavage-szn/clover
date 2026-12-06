@@ -186,7 +186,7 @@ export function AppShell({
         </div>
       </aside>
 
-      <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-black/10 bg-white/70 px-4 backdrop-blur-md lg:hidden">
+      <header className="header-blend sticky top-0 z-30 flex h-16 items-center justify-between px-4 lg:hidden">
         <Link href="/" aria-label="Clover home" className="flex items-center">
           <CloverLogo height={32} />
         </Link>
@@ -213,7 +213,7 @@ export function AppShell({
       </header>
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-black/10 bg-transparent px-4 sm:px-6 lg:border-b-2 lg:border-black">
+        <header className="header-blend sticky top-0 z-30 flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-4">
             <Link href="/" className="hidden shrink-0 items-center lg:flex">
               {/* eslint-disable-next-line @next/next/no-img-element */}

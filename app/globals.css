@@ -250,14 +250,31 @@
   mask-image: linear-gradient(180deg, #000 0%, #000 58%, transparent 100%);
 }
 
+/* The empty part of a progress bar: clearly visible diagonal stripes that keep sliding along the bar. */
 .progress-stripes {
-  background-image: repeating-linear-gradient(
+  background-color: #eef4f0;
+  background-image: linear-gradient(
     135deg,
-    #e9eeeb 0px,
-    #e9eeeb 6px,
-    #f7faf8 6px,
-    #f7faf8 12px
+    #cfe0d6 25%,
+    transparent 25%,
+    transparent 50%,
+    #cfe0d6 50%,
+    #cfe0d6 75%,
+    transparent 75%,
+    transparent
   );
+  background-size: 20px 20px;
+  animation: progress-drift 0.7s linear infinite;
+}
+
+@keyframes progress-drift {
+  from { background-position: 0 0; }
+  to { background-position: 20px 0; }
+}
+
+/* Reduced motion: keep the stripes moving, but slowly and gently. */
+@media (prefers-reduced-motion: reduce) {
+  .progress-stripes { animation-duration: 4s; }
 }
 
 .progress-fill {

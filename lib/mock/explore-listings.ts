@@ -90,6 +90,7 @@ function buildListing(seed: Seed, index: number): ListingWithFarmer {
     created_at: createdAt,
     updated_at: createdAt,
     profiles: {
+      is_bot: true,
       id: demoUuid(`demo-farmer-${index + 1}`),
       full_name: seed.farmer,
       avatar_url: null,

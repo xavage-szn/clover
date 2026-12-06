@@ -8,6 +8,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { createClient, getProfile, getSessionUser } from "@/lib/supabase/server";
 import type { Listing, Offer, OfferMessage, Profile } from "@/lib/types";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
+import { BotBadge, BotTyping } from "@/components/offers/bot-watcher";
+import { runBotReply } from "@/lib/bot-negotiation";
+import { isBotEmail } from "@/lib/bots";
 import { OfferResponsePanel, OfferStatusPill } from "../offer-actions";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +19,7 @@ export const metadata: Metadata = {
   title: "Offer negotiation",
 };
 
-type PersonRef = { id: string; full_name: string };
+type PersonRef = { id: string; full_name: string; email?: string | null };
 
 function snapshotTerms(snapshot: Record<string, unknown>) {
   const parts: string[] = [];
@@ -58,7 +61,7 @@ export default async function OfferDetailPage({ params }: { params: { id: string
 
   const [{ data: listingData }, { data: peopleData }, { data: messagesData }] = await Promise.all([
     supabase.from("listings").select("*").eq("id", offer.listing_id).maybeSingle(),
-    supabase.from("profiles").select("id, full_name").in("id", [offer.investor_id, offer.farmer_id]),
+    supabase.from("profiles").select("id, full_name, email").in("id", [offer.investor_id, offer.farmer_id]),
     supabase
       .from("offer_messages")
       .select("*")
@@ -78,6 +81,19 @@ export default async function OfferDetailPage({ params }: { params: { id: string
   const farmerName = people.get(offer.farmer_id)?.full_name ?? "Farmer";
   const isFarmer = user.id === offer.farmer_id;
   const isOpen = offer.status === "pending" || offer.status === "countered";
+
+  // Bot farmers are the demo farmers; they answer the investor automatically.
+  const botIds = new Set<string>();
+  people.forEach((person) => {
+    if (isBotEmail(person.email)) botIds.add(person.id);
+  });
+  const farmerIsBot = botIds.has(offer.farmer_id);
+  const lastMessage = messages[messages.length - 1];
+  const awaitingBot = isOpen && farmerIsBot && lastMessage?.sender_id === offer.investor_id;
+  // If a reply never arrived (for example the server restarted), prompt it now.
+  if (awaitingBot && Date.now() - new Date(lastMessage.created_at).getTime() > 20_000) {
+    void runBotReply(offer.id);
+  }
 
   const returnTerms =
     offer.equity_offered !== null
@@ -105,7 +121,7 @@ export default async function OfferDetailPage({ params }: { params: { id: string
             {listing?.title ?? "Opportunity"}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {investorName} → {farmerName} · Started {formatDateTime(offer.created_at)}
+            {investorName} → {farmerName}{farmerIsBot ? <BotBadge /> : null} · Started {formatDateTime(offer.created_at)}
           </p>
         </div>
         <div className="flex flex-col items-end gap-2">
@@ -183,6 +199,7 @@ export default async function OfferDetailPage({ params }: { params: { id: string
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="text-sm font-medium">
                             {senderName}
+                            {botIds.has(message.sender_id) ? <BotBadge /> : null}
                             {mine ? (
                               <span className="ml-2 text-xs font-normal text-muted-foreground">You</span>
                             ) : null}
@@ -205,6 +222,7 @@ export default async function OfferDetailPage({ params }: { params: { id: string
                       </div>
                     );
                   })}
+                  {awaitingBot ? <BotTyping farmerName={farmerName} /> : null}
                 </div>
               ) : (
                 <EmptyState

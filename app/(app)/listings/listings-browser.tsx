@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Select } from "@/components/ui/select";
 import { LISTING_CATEGORIES } from "@/lib/constants";
+import { BotBadge } from "@/components/offers/bot-watcher";
 import { isDemoListingId } from "@/lib/mock/explore-listings";
 import type { ListingWithFarmer } from "@/lib/types";
 import { formatCurrency, percent, truncate } from "@/lib/utils";
@@ -175,6 +176,7 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
                         className="size-5 text-[9px]"
                       />
                       <span className="truncate">{listing.profiles?.full_name ?? "Clover farmer"}</span>
+                      {listing.profiles?.is_bot ? <BotBadge className="ml-0" /> : null}
                     </div>
                   </div>
 

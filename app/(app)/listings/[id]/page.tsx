@@ -22,6 +22,8 @@ import { getDemoListing } from "@/lib/mock/explore-listings";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
 import type { ListingWithFarmer } from "@/lib/types";
 import { formatCurrency, formatDate, percent } from "@/lib/utils";
+import { BotBadge } from "@/components/offers/bot-watcher";
+import { withBotFlag } from "@/lib/bots";
 import { OfferForm } from "./offer-form";
 
 export const dynamic = "force-dynamic";
@@ -49,11 +51,11 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
   const supabase = createClient();
   const { data } = await supabase
     .from("listings")
-    .select("*, profiles(id, full_name, avatar_url, city, state)")
+    .select("*, profiles(id, full_name, avatar_url, city, state, email)")
     .eq("id", params.id)
     .maybeSingle();
 
-  let listing = data as unknown as ListingWithFarmer | null;
+  let listing = (data ? withBotFlag(data as unknown as ListingWithFarmer & { profiles: { email?: string | null } | null }) : null) as unknown as ListingWithFarmer | null;
   let investors: InvestorRow[] = [];
   // Demo opportunities that are not in the database yet still open as display-only pages.
   const demo = listing ? null : getDemoListing(params.id);
@@ -178,7 +180,10 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
                 className="size-11"
               />
               <div className="min-w-0">
-                <p className="font-medium">{listing.profiles?.full_name ?? "Clover farmer"}</p>
+                <p className="font-medium">
+                  {listing.profiles?.full_name ?? "Clover farmer"}
+                  {listing.profiles?.is_bot ? <BotBadge /> : null}
+                </p>
                 <p className="text-xs text-muted-foreground">
                   {farmerLocation || "Nigeria"} · On Clover since {formatDate(listing.created_at)}
                 </p>

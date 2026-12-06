@@ -349,7 +349,7 @@ export interface Database {
 }
 
 export type ListingWithFarmer = Listing & {
-  profiles: Pick<Profile, "id" | "full_name" | "avatar_url" | "city" | "state"> | null;
+  profiles: (Pick<Profile, "id" | "full_name" | "avatar_url" | "city" | "state"> & { is_bot?: boolean }) | null;
 };
 
 export type InvestmentWithListing = Investment & {

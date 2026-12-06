@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { requestBotReply } from "@/components/offers/bot-watcher";
 import { ArrowRight, CircleAlert, Info, Loader2, MessageSquareText, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -118,6 +119,7 @@ export function OfferForm({
         title: "Offer sent",
         description: `${formatCurrency(parsed.data.amount)} is reserved in escrow while ${farmerName} reviews.`,
       });
+      requestBotReply(String(data));
       router.push(`/offers/${String(data)}`);
       router.refresh();
     } catch (err) {

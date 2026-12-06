@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { requestBotReply } from "@/components/offers/bot-watcher";
 import { Check, CircleAlert, Loader2, SlidersHorizontal, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -154,6 +155,8 @@ export function OfferResponsePanel({
       setDialogOpen(false);
       setMessage("");
       setCounterMessage("");
+      // A bot farmer answers an investor's updated terms automatically.
+      if (action === "counter" && !isFarmer) requestBotReply(offerId);
       router.refresh();
     } catch (err) {
       const description = err instanceof Error ? err.message : "Please try again.";

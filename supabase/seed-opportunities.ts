@@ -1,14 +1,16 @@
 /**
  * Stores the demo opportunities in the database so they can really be invested in.
  *
- * Creates a demo farmer account for each opportunity (random password, nobody signs in as them)
+ * Creates a demo farmer account for each opportunity. These are the bot farmers: they sign in with a
+ * password only the server can derive, and the server uses it to answer offers on their behalf
  * and one active listing per opportunity: the 6 on the Invest page and the 40 on Explore.
  * Safe to run more than once: existing accounts and listings are left alone.
  *
  * Run with: bun supabase/seed-opportunities.ts
  */
-import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+
+import { botPassword } from "../lib/bot-negotiation";
 
 import { DEMO_LISTINGS } from "../lib/mock/explore-listings";
 import { MOCK_OPPORTUNITIES } from "../lib/mock/opportunities";
@@ -85,11 +87,16 @@ const rows: Row[] = [
 async function ensureFarmer(row: Row): Promise<string> {
   const email = `${row.farmerKey}@demo.clover.app`;
   const existing = await admin.from("profiles").select("id").eq("email", email).maybeSingle();
-  if (existing.data?.id) return existing.data.id as string;
+  if (existing.data?.id) {
+    // Bot farmers sign in with a password only the server can derive, so they can answer offers.
+    const update = await admin.auth.admin.updateUserById(existing.data.id as string, { password: botPassword(email) });
+    if (update.error) throw new Error(`Could not set the bot login for ${email}: ${update.error.message}`);
+    return existing.data.id as string;
+  }
 
   const created = await admin.auth.admin.createUser({
     email,
-    password: randomBytes(18).toString("base64url"),
+    password: botPassword(email),
     email_confirm: true,
     user_metadata: { role: "farmer", full_name: row.farmerName, city: row.city, state: row.state },
   });
@@ -103,13 +110,13 @@ let createdListings = 0;
 let existingListings = 0;
 
 for (const row of rows) {
+  const farmerId = await ensureFarmer(row);
   const already = await admin.from("listings").select("id").eq("id", row.id).maybeSingle();
   if (already.data) {
     existingListings += 1;
     continue;
   }
 
-  const farmerId = await ensureFarmer(row);
   const { error } = await admin.from("listings").insert({
     id: row.id,
     farmer_id: farmerId,

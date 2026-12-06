@@ -1213,3 +1213,8 @@ grant execute on function
   public.respond_offer(uuid, text, numeric, numeric, numeric, integer, text)
   to authenticated, service_role;
 grant execute on all functions in schema public to service_role;
+
+-- ===== 5. Let the money functions find pgcrypto (Supabase keeps it in the "extensions" schema) =====
+alter function public.respond_offer(uuid, text, numeric, numeric, numeric, integer, text) set search_path = public, extensions;
+alter function public.invest(uuid, numeric) set search_path = public, extensions;
+alter function public.mark_disbursed(uuid, text) set search_path = public, extensions;

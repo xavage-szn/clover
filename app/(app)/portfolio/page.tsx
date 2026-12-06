@@ -19,6 +19,8 @@ import { Progress } from "@/components/ui/progress";
 import { BalanceCard } from "@/components/portfolio/balance-card";
 import { PortfolioAnalytics } from "@/components/portfolio/portfolio-analytics";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { getCardDetails } from "@/lib/card";
+import { settleDeposit } from "@/lib/deposits";
 import { getProfile } from "@/lib/supabase/server";
 import { createClient } from "@/lib/supabase/server";
 import { cn, formatCurrency, formatDate, formatDateTime, percent } from "@/lib/utils";
@@ -43,7 +45,7 @@ export const metadata = {
 export default async function PortfolioPage({
   searchParams,
 }: {
-  searchParams?: { deposit?: string | string[] };
+  searchParams?: { deposit?: string | string[]; reason?: string | string[] };
 }) {
   const profile = await getProfile();
   if (!profile) return null;
@@ -71,6 +73,21 @@ export default async function PortfolioPage({
 
   const supabase = createClient() as unknown as SupabaseClient;
   const isFarmer = profile.role === "farmer";
+
+  // A payment Paystack confirmed after the return page ran (or while it failed) is picked up here,
+  // so a paid deposit never stays stuck as pending.
+  const { data: pendingDeposits } = await supabase
+    .from("transactions")
+    .select("reference")
+    .eq("user_id", profile.id)
+    .eq("type", "deposit")
+    .eq("status", "pending")
+    .not("reference", "like", "CR-%")
+    .order("created_at", { ascending: false })
+    .limit(3);
+  const pendingReferences = ((pendingDeposits ?? []) as { reference: string }[]).map((row) => row.reference);
+  const settled = await Promise.all(pendingReferences.map((reference) => settleDeposit(reference)));
+  const recovered = settled.some((result) => result.ok);
 
   const [listingsResult, investmentsResult, offersResult, walletResult, transactionsResult] = await Promise.all([
     isFarmer
@@ -139,8 +156,16 @@ export default async function PortfolioPage({
     .filter((transaction) => !transaction.reference.startsWith("CR-"))
     .slice(0, 8);
 
+  const card = getCardDetails(profile.id, profile.created_at);
+
   const rawDeposit = searchParams?.deposit;
-  const depositStatus = Array.isArray(rawDeposit) ? rawDeposit[0] : rawDeposit;
+  const depositStatus = recovered
+    ? "success"
+    : Array.isArray(rawDeposit)
+      ? rawDeposit[0]
+      : rawDeposit;
+  const rawReason = searchParams?.reason;
+  const failureReason = (Array.isArray(rawReason) ? rawReason[0] : rawReason)?.slice(0, 160);
 
   return (
     <div className="space-y-8">
@@ -167,7 +192,8 @@ export default async function PortfolioPage({
           <div>
             <p className="font-medium">Deposit could not be confirmed</p>
             <p className="mt-0.5 text-red-700">
-              If you completed the payment, it may still be processing. Try again in a few minutes or contact support.
+              {failureReason ? `${failureReason} ` : ""}If you completed the payment, it may still be processing.
+              Reopen this page in a few minutes and it will be checked again.
             </p>
           </div>
         </div>
@@ -175,7 +201,8 @@ export default async function PortfolioPage({
 
       <BalanceCard
         holder={profile.full_name}
-        cardTail={profile.id.replace(/-/g, "").slice(-4).toUpperCase()}
+        cardTail={card.last4}
+        expiry={card.expiry}
         total={totalBalance}
         available={available}
         invested={isFarmer ? raisedTotal : activeInvestedTotal}

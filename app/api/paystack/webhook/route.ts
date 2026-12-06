@@ -39,8 +39,8 @@ async function creditDeposit(admin: AdminClient, data: any) {
   // A previous delivery of this event already completed the deposit.
   if (transaction?.status === "completed") return;
 
-  const rpc = admin.rpc as unknown as RpcCall;
-  const { error } = await rpc("credit_wallet", {
+  // Call rpc as a method: detaching it from the client loses `this` and the call throws.
+  const { error } = await (admin as unknown as { rpc: RpcCall }).rpc("credit_wallet", {
     // The pending deposit row already owns the original reference, while
     // credit_wallet uses transaction references for idempotency.
     p_user_id: userId,

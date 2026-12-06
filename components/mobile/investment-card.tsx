@@ -18,6 +18,9 @@ export type MobileOpportunity = {
   minimum: number;
   duration: string;
   status?: string;
+  /** Live opportunities open their real page instead of the illustrative demo page. */
+  href?: string;
+  badge?: string;
 };
 
 export function InvestmentCard({
@@ -54,7 +57,14 @@ export function InvestmentCard({
               <Heart className={`size-4 ${saved ? "fill-emerald-600 text-emerald-600" : "text-slate-400"}`} />
             </button>
           </div>
-          <p className="mt-1 text-xs text-slate-500">{opportunity.category}</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {opportunity.category}
+            {opportunity.badge ? (
+              <span className="ml-2 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                {opportunity.badge}
+              </span>
+            ) : null}
+          </p>
           <p className="mt-1 flex items-center gap-1 text-xs text-slate-500">
             <MapPin className="size-3" /> {opportunity.location}
           </p>
@@ -83,13 +93,13 @@ export function InvestmentCard({
       </div>
 
       <div className="mt-3 flex items-center justify-between text-[11px] text-slate-500">
-        <span>{opportunity.ownership} ownership</span>
+        <span>{opportunity.ownership}</span>
         <span>{opportunity.duration}</span>
       </div>
 
       <div className="mt-4 flex gap-2">
         <Link
-          href={`/invest/${opportunity.id}`}
+          href={opportunity.href ?? `/invest/${opportunity.id}`}
           className="flex h-10 flex-1 items-center justify-center rounded-full border border-brand/20 text-xs font-semibold text-brand"
         >
           View details

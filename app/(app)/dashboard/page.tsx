@@ -74,7 +74,7 @@ export default async function DashboardPage() {
       amount_raised: number;
       amount_requested: number;
       image_urls: string[] | null;
-      funding_model: "equity" | "fixed_gain";
+      funding_model: "equity" | "fixed_gain" | "shares";
       equity_offered: number | null;
       fixed_gain_rate: number | null;
     }[]
@@ -87,9 +87,11 @@ export default async function DashboardPage() {
     target: Number(item.amount_requested),
     image: item.image_urls?.[0] ?? null,
     returnLabel:
-      item.funding_model === "equity"
-        ? `${item.equity_offered ?? 0}% equity`
-        : `${item.fixed_gain_rate ?? 0}% gain`,
+      item.funding_model === "shares"
+        ? "Shares + dividends"
+        : item.funding_model === "equity"
+          ? `${item.equity_offered ?? 0}% equity`
+          : `${item.fixed_gain_rate ?? 0}% loan gain`,
   }));
 
   const wallet = walletResult.data as unknown as Wallet | null;

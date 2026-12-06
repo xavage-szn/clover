@@ -20,10 +20,12 @@ import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getDemoListing } from "@/lib/mock/explore-listings";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
-import type { ListingWithFarmer } from "@/lib/types";
-import { formatCurrency, formatDate, percent } from "@/lib/utils";
+import type { DisbursementRequest, Investment, ListingWithFarmer, PoolEvent } from "@/lib/types";
+import { formatCurrency, formatDate, formatRuntime, percent } from "@/lib/utils";
 import { BotBadge } from "@/components/offers/bot-watcher";
+import { ProjectDashboard, type RequestWithTally } from "@/components/simulation/project-dashboard";
 import { withBotFlag } from "@/lib/bots";
+import { fundingLabel, isRunning, returnLabel } from "@/lib/listing-meta";
 import { OfferForm } from "./offer-form";
 
 export const dynamic = "force-dynamic";
@@ -32,17 +34,15 @@ export const metadata: Metadata = {
   title: "Opportunity details",
 };
 
-function returnLabel(listing: ListingWithFarmer) {
-  if (listing.funding_model === "equity") {
-    return listing.equity_offered ? `${listing.equity_offered}% equity` : "Equity stake";
-  }
-  return listing.fixed_gain_rate ? `${listing.fixed_gain_rate}% fixed gain` : "Fixed gain";
-}
-
 type InvestorRow = {
   id: string;
   investor_id: string;
   amount: number;
+  units: number;
+  unit_price: number | null;
+  dividends_received: number;
+  settled_amount: number | null;
+  status: Investment["status"];
   created_at: string;
   profiles: { id: string; full_name: string } | null;
 };
@@ -57,6 +57,8 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
 
   let listing = (data ? withBotFlag(data as unknown as ListingWithFarmer & { profiles: { email?: string | null } | null }) : null) as unknown as ListingWithFarmer | null;
   let investors: InvestorRow[] = [];
+  let events: PoolEvent[] = [];
+  let requests: RequestWithTally[] = [];
   // Demo opportunities that are not in the database yet still open as display-only pages.
   const demo = listing ? null : getDemoListing(params.id);
   if (!listing) listing = demo;
@@ -65,13 +67,36 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
   if (data) {
     const { data: investmentsData } = await supabase
       .from("investments")
-      .select("id, investor_id, amount, created_at, profiles(id, full_name)")
+      .select("id, investor_id, amount, units, unit_price, dividends_received, settled_amount, status, created_at, profiles(id, full_name)")
       .eq("listing_id", listing.id)
       .order("created_at", { ascending: false });
-    investors = (investmentsData ?? []) as unknown as InvestorRow[];
+    investors = ((investmentsData ?? []) as unknown as InvestorRow[]).filter((row) => row.status !== "cancelled");
+
+    if (isRunning(listing.status)) {
+      const [eventsResult, requestsResult] = await Promise.all([
+        supabase.from("pool_events").select("*").eq("listing_id", listing.id).order("created_at", { ascending: true }).limit(200),
+        supabase.from("disbursement_requests").select("*").eq("listing_id", listing.id).order("created_at", { ascending: false }).limit(10),
+      ]);
+      events = (eventsResult.data ?? []) as unknown as PoolEvent[];
+      const rawRequests = (requestsResult.data ?? []) as unknown as DisbursementRequest[];
+      const ids = rawRequests.map((request) => request.id);
+      const { data: votes } = ids.length
+        ? await supabase.from("disbursement_votes").select("request_id, vote").in("request_id", ids)
+        : { data: [] };
+      const tally = new Map<string, { approve: number; reject: number }>();
+      for (const row of (votes ?? []) as unknown as { request_id: string; vote: string }[]) {
+        const entry = tally.get(row.request_id) ?? { approve: 0, reject: 0 };
+        if (row.vote === "approve") entry.approve += 1;
+        else entry.reject += 1;
+        tally.set(row.request_id, entry);
+      }
+      requests = rawRequests.map((request) => ({ ...request, ...(tally.get(request.id) ?? { approve: 0, reject: 0 }) }));
+    }
   }
 
   const user = await getSessionUser();
+  const running = !demo && isRunning(listing.status);
+  const holding = (user ? investors.find((row) => row.investor_id === user.id) ?? null : null) as unknown as Investment | null;
   const progress = percent(listing.amount_raised, listing.amount_requested);
   const farmerLocation = [listing.profiles?.city, listing.profiles?.state]
     .filter(Boolean)
@@ -92,8 +117,8 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="secondary">{listing.category}</Badge>
-              <Badge variant={listing.funding_model === "equity" ? "outline" : "default"}>
-                {listing.funding_model === "equity" ? "Equity" : "Fixed gain"}
+              <Badge variant={listing.funding_model === "fixed_gain" ? "default" : "outline"}>
+                {fundingLabel(listing.funding_model)}
               </Badge>
               <StatusBadge status={listing.status} />
             </div>
@@ -107,7 +132,7 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <Clock3 className="size-4" />
-                {listing.duration_months} months
+                Runs {formatRuntime(listing.duration_minutes)}
               </span>
               {listing.target_date ? (
                 <span className="inline-flex items-center gap-1.5">
@@ -152,11 +177,22 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
               <Progress value={progress} className="mt-3 h-2.5" />
               <p className="mt-2 text-xs text-muted-foreground">
                 {Math.max(0, listing.amount_requested - listing.amount_raised) > 0
-                  ? `${formatCurrency(Math.max(0, listing.amount_requested - listing.amount_raised))} still needed`
+                  ? `${formatCurrency(Math.max(0, listing.amount_requested - listing.amount_raised))} still needed${listing.funding_ends_at && listing.status === "active" ? ` · raise closes ${formatDate(listing.funding_ends_at, { hour: "numeric", minute: "2-digit" })}` : ""}`
                   : "Funding target reached"}
               </p>
             </CardContent>
           </Card>
+
+          {running ? (
+            <ProjectDashboard
+              listing={listing}
+              events={events}
+              holding={holding}
+              requests={requests}
+              eligibleVoters={investors.length}
+              isFarmer={user?.id === listing.farmer_id}
+            />
+          ) : null}
 
           <Card>
             <CardHeader>
@@ -224,6 +260,9 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
                           <p className="truncate text-sm font-medium">{name}</p>
                           <p className="text-xs text-muted-foreground">
                             Invested {formatDate(investor.created_at)}
+                            {listing.funding_model !== "fixed_gain" && Number(investor.units) > 0
+                              ? ` · ${Number(investor.units).toLocaleString("en-NG")} ${listing.funding_model === "shares" ? "shares" : "units"}`
+                              : ""}
                           </p>
                         </div>
                       </div>
@@ -261,6 +300,29 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
                 </Button>
               </CardContent>
             </Card>
+          ) : running ? (
+            <Card className="border-emerald-200 bg-emerald-50/60">
+              <CardHeader>
+                <CardTitle className="text-base">
+                  {listing.status === "matured" ? "Project matured" : "Raise complete"}
+                </CardTitle>
+                <CardDescription>
+                  {listing.status === "matured"
+                    ? "This project has been settled. Browse other opportunities to keep investing."
+                    : "This project is fully funded and no longer takes offers. Investors vote on how funds are used."}
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {holding ? (
+                  <Button asChild className="w-full">
+                    <Link href="/disbursements">Go to voting</Link>
+                  </Button>
+                ) : null}
+                <Button asChild variant="outline" className="w-full bg-white">
+                  <Link href="/listings">Browse other opportunities</Link>
+                </Button>
+              </CardContent>
+            </Card>
           ) : (
             <OfferForm
               listingId={listing.id}
@@ -271,13 +333,16 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
               equityOffered={listing.equity_offered}
               fixedGainRate={listing.fixed_gain_rate}
               durationMonths={listing.duration_months}
+              durationMinutes={listing.duration_minutes}
+              sharePrice={listing.share_price}
               amountRequested={listing.amount_requested}
+              amountRaised={listing.amount_raised}
               farmerName={listing.profiles?.full_name ?? "the farmer"}
             />
           )}
           <div className="mt-4 rounded-lg border bg-secondary/30 p-4 text-xs leading-relaxed text-muted-foreground">
             <p className="mb-1.5 flex items-center gap-1.5 font-medium text-foreground">
-              {listing.funding_model === "equity" ? <Sprout className="size-3.5" /> : <TrendingUp className="size-3.5" />}
+              {listing.funding_model === "fixed_gain" ? <TrendingUp className="size-3.5" /> : <Sprout className="size-3.5" />}
               How funds are protected
             </p>
             Investments are held in the farmer&apos;s escrow wallet and only released through a

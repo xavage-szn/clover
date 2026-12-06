@@ -31,7 +31,7 @@ type Row = {
   description: string;
   category: string;
   location: string;
-  funding_model: "equity" | "fixed_gain";
+  funding_model: "equity" | "fixed_gain" | "shares";
   amount_requested: number;
   amount_raised: number;
   equity_offered: number | null;

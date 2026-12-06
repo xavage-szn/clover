@@ -1,4 +1,7 @@
-import { ArrowUpRight, ArrowDownLeft, Eye, MoreHorizontal } from "lucide-react";
+"use client";
+
+import * as React from "react";
+import { ArrowDownLeft, ArrowUpRight, Eye, EyeOff } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
 export function AccountBalanceCard({
@@ -12,31 +15,48 @@ export function AccountBalanceCard({
   onInvest?: () => void;
   onWithdraw?: () => void;
 }) {
+  const [hidden, setHidden] = React.useState(false);
+
   return (
-    <section className="relative rounded-[28px] bg-gradient-to-br from-emerald-700 via-[#075c2d] to-[#03391c] p-6 text-white shadow-[0_18px_40px_rgba(6,78,34,0.28)]">
-      <div className="flex items-center gap-2 text-sm text-emerald-100/80">
-        <span>{label}</span>
-        <Eye className="size-4" />
-        <button type="button" className="ml-auto rounded-full p-1 hover:bg-white/10" aria-label="More options">
-          <MoreHorizontal className="size-5" />
-        </button>
-      </div>
-      <p className="font-display mt-3 text-[34px] font-bold leading-none tracking-tight">{formatCurrency(balance)}</p>
-      <div className="mt-6 flex gap-3">
-        <button
-          type="button"
-          onClick={onInvest}
-          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white text-sm font-semibold text-brand shadow-sm transition-transform active:scale-95"
-        >
-          <ArrowUpRight className="size-4" /> Invest
-        </button>
-        <button
-          type="button"
-          onClick={onWithdraw}
-          className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full border border-white/30 bg-white/10 text-sm font-semibold text-white transition-transform active:scale-95"
-        >
-          <ArrowDownLeft className="size-4" /> Withdraw
-        </button>
+    <section className="relative overflow-hidden rounded-[32px] border border-white/70 bg-gradient-to-br from-white via-white/90 to-emerald-50/80 p-5 shadow-[0_18px_44px_rgba(16,80,48,0.10)]">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-emerald-200/30 blur-3xl"
+      />
+      <div className="relative">
+        <div className="flex items-center gap-2 text-[15px] font-medium text-slate-600">
+          <span>{label}</span>
+          <button
+            type="button"
+            onClick={() => setHidden((value) => !value)}
+            aria-label={hidden ? "Show balance" : "Hide balance"}
+            aria-pressed={hidden}
+            className="flex size-8 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-black/5"
+          >
+            {hidden ? <EyeOff className="size-[18px]" /> : <Eye className="size-[18px]" />}
+          </button>
+        </div>
+
+        <p className="font-display mt-1 text-[38px] font-bold leading-none tracking-tight tabular-nums text-foreground">
+          {hidden ? "₦••••••" : formatCurrency(balance)}
+        </p>
+
+        <div className="mt-6 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={onInvest}
+            className="flex h-14 items-center justify-center gap-2 rounded-full bg-gradient-to-b from-emerald-600 to-emerald-800 text-[15px] font-semibold text-white shadow-[0_10px_22px_rgba(6,78,34,0.28)] transition-transform active:scale-95"
+          >
+            <ArrowUpRight className="size-[18px]" /> Invest
+          </button>
+          <button
+            type="button"
+            onClick={onWithdraw}
+            className="flex h-14 items-center justify-center gap-2 rounded-full bg-white text-[15px] font-semibold text-foreground shadow-[0_8px_20px_rgba(16,80,48,0.10)] transition-transform active:scale-95"
+          >
+            <ArrowDownLeft className="size-[18px]" /> Withdraw
+          </button>
+        </div>
       </div>
     </section>
   );

@@ -102,12 +102,23 @@ export default async function DisbursementsPage() {
     : { data: [] as Listing[] };
   const listingById = new Map((relatedListings ?? []).map((listing) => [listing.id, listing]));
 
-  const eligibleListings = allListings.filter(
-    (listing) => listing.status === "funded" || listing.status === "active"
-  );
+  const eligibleListings = allListings.filter((listing) => listing.status === "in_progress");
+  const { data: walletRow } = await supabase.from("wallets").select("balance").eq("user_id", profile.id).maybeSingle();
+  const available = Number((walletRow as { balance?: number } | null)?.balance ?? 0);
 
   const farmerContent = (
     <div className="space-y-8">
+      <Card className="border-emerald-200 bg-emerald-50/60">
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
+          <div>
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Available to withdraw</p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{formatCurrency(available)}</p>
+          </div>
+          <p className="max-w-xs text-xs text-muted-foreground">
+            Approved funding requests are credited here as soon as the vote passes.
+          </p>
+        </CardContent>
+      </Card>
       {eligibleListings.length ? (
         <Card>
           <CardHeader>
@@ -121,10 +132,11 @@ export default async function DisbursementsPage() {
           </CardHeader>
           <CardContent>
             <DisbursementRequestForm
-              listings={eligibleListings.map(({ id, title, amount_raised }) => ({
+              listings={eligibleListings.map(({ id, title, amount_raised, pool_value }) => ({
                 id,
                 title,
                 amount_raised,
+                pool_value,
               }))}
               defaultBankName={profile.bank_name}
               defaultAccountNumber={profile.bank_account_number}
@@ -135,8 +147,8 @@ export default async function DisbursementsPage() {
       ) : (
         <EmptyState
           icon={ClipboardList}
-          title="No funded opportunities yet"
-          description="Once an opportunity is funded, you can ask investors to release the money in stages."
+          title="No projects in progress"
+          description="Once a raise is complete, the project starts and you can ask investors to release the money in stages."
           action={
             <Button asChild variant="outline" size="sm">
               <Link href="/my-listings">View my opportunities</Link>
@@ -197,7 +209,7 @@ export default async function DisbursementsPage() {
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Funding requests</h1>
         <p className="text-sm text-muted-foreground">
-          Money moves only when investors agree — every release is proposed, voted on, and recorded.
+          Money moves only when investors agree. Every release is proposed, voted on (one vote per investor), and recorded.
         </p>
       </header>
 

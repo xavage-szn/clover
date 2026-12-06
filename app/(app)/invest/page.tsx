@@ -1,13 +1,23 @@
 import type { Metadata } from "next";
+import { createClient } from "@/lib/supabase/server";
+import type { Listing } from "@/lib/types";
 import { InvestExplorer } from "./invest-explorer";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Invest",
-  description: "Explore illustrative agro investment opportunities on Clover.",
+  description: "Explore live agro investment opportunities on Clover.",
 };
 
-export default function InvestPage() {
-  return <InvestExplorer />;
+export default async function InvestPage() {
+  const supabase = createClient();
+  const { data } = await supabase
+    .from("listings")
+    .select("*")
+    .eq("status", "active")
+    .order("created_at", { ascending: false })
+    .limit(60);
+
+  return <InvestExplorer listings={(data ?? []) as unknown as Listing[]} />;
 }

@@ -16,6 +16,8 @@ const styles: Record<string, BadgeProps["variant"]> = {
   pending_review: "warning",
   active: "success",
   funded: "default",
+  in_progress: "default",
+  matured: "success",
   closed: "secondary",
   approved: "success",
   disbursed: "default",

@@ -52,6 +52,21 @@ export const ID_TYPES = [
   { value: "voter_card", label: "Voter's Card" },
 ] as const;
 
-export const VOTING_WINDOW_HOURS = 72;
+export const VOTING_WINDOW_MINUTES = 3;
+
+/** Project runtimes for the accelerated test clock. */
+export const RUNTIME_OPTIONS = [
+  { value: 5, label: "5 minutes" },
+  { value: 15, label: "15 minutes" },
+  { value: 60, label: "1 hour" },
+  { value: 360, label: "6 hours" },
+  { value: 1440, label: "24 hours" },
+] as const;
+
+export const FUNDING_TYPES = [
+  { value: "shares", label: "Shares", hint: "Priced per share. Shareholders earn dividends from profit." },
+  { value: "equity", label: "Equity", hint: "A stake in the project. Value follows the pool, no dividends." },
+  { value: "fixed_gain", label: "Loan", hint: "Repaid with a fixed gain when the project matures." },
+] as const;
 export const MINIMUM_INVESTMENT = 1000;
 export const MINIMUM_DEPOSIT = 1000;

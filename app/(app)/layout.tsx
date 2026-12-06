@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient, getProfile } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/app-shell";
 import { PublicHeader } from "@/components/layout/public-header";
+import { LiveRefresh } from "@/components/simulation/live-refresh";
+import { SimulationDriver } from "@/components/simulation/simulation-driver";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppShell profile={profile} balance={balance}>
       {children}
+      <SimulationDriver />
+      <LiveRefresh />
     </AppShell>
   );
 }

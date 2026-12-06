@@ -41,33 +41,23 @@ export default async function DisbursementDetailPage({ params }: { params: { id:
 
   const listing = listingResult.data;
   const investments = (investmentsResult.data ?? []).filter((item) => item.status === "active");
-  const totalInvested = investments.reduce((sum, item) => sum + Number(item.amount), 0);
+  const holders = new Set(investments.map((item) => item.investor_id as string));
+  const eligible = holders.size;
 
-  const investmentByInvestor = new Map<string, number>();
-  for (const investment of investments) {
-    investmentByInvestor.set(
-      investment.investor_id,
-      (investmentByInvestor.get(investment.investor_id) ?? 0) + Number(investment.amount)
-    );
-  }
-
-  let approveWeight = 0;
-  let rejectWeight = 0;
   let approveCount = 0;
   let rejectCount = 0;
   for (const vote of votesResult.data ?? []) {
-    const weight = investmentByInvestor.get(vote.investor_id) ?? 0;
-    if (vote.vote === "approve") {
-      approveWeight += weight;
-      approveCount += 1;
-    } else {
-      rejectWeight += weight;
-      rejectCount += 1;
-    }
+    if (!holders.has(vote.investor_id)) continue;
+    if (vote.vote === "approve") approveCount += 1;
+    else rejectCount += 1;
   }
 
-  const approveShare = percent(approveWeight, totalInvested);
-  const rejectShare = percent(rejectWeight, totalInvested);
+  const approveShare = percent(approveCount, eligible);
+  const rejectShare = percent(rejectCount, eligible);
+  const waitingCount = Math.max(0, eligible - approveCount - rejectCount);
+  const investmentByInvestor = new Map<string, number>(
+    investments.map((item) => [item.investor_id as string, Number(item.amount)])
+  );
   const userVote = (votesResult.data ?? []).find((vote) => vote.investor_id === profile.id)?.vote ?? null;
   const canVote = request.status === "pending" && investmentByInvestor.has(profile.id);
 
@@ -88,7 +78,7 @@ export default async function DisbursementDetailPage({ params }: { params: { id:
             {listing?.title ?? "Opportunity"} · requested {formatDateTime(request.created_at)}
           </p>
         </div>
-        <StatusBadge status={request.status} />
+        <StatusBadge status={request.status === "disbursed" ? "approved" : request.status} />
       </header>
 
       <div className="grid gap-6 lg:grid-cols-5">
@@ -152,7 +142,7 @@ export default async function DisbursementDetailPage({ params }: { params: { id:
                 <Target className="size-4" />
                 Investor vote
               </CardTitle>
-              <CardDescription>Weighted by the amount each investor committed</CardDescription>
+              <CardDescription>One investor, one vote. Passes with more than half of all investors.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
               <div className="space-y-2">
@@ -163,7 +153,7 @@ export default async function DisbursementDetailPage({ params }: { params: { id:
                   </span>
                 </div>
                 <Progress value={approveShare} indicatorClassName="bg-emerald-600" />
-                <p className="text-xs text-muted-foreground">{formatCurrency(approveWeight)}</p>
+                <p className="text-xs text-muted-foreground">{approveCount} of {eligible} investors</p>
               </div>
 
               <div className="space-y-2">
@@ -174,18 +164,18 @@ export default async function DisbursementDetailPage({ params }: { params: { id:
                   </span>
                 </div>
                 <Progress value={rejectShare} indicatorClassName="bg-red-600" />
-                <p className="text-xs text-muted-foreground">{formatCurrency(rejectWeight)}</p>
+                <p className="text-xs text-muted-foreground">{rejectCount} of {eligible} investors</p>
               </div>
 
               <Separator />
 
               <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">Total invested</span>
-                <span className="font-semibold">{formatCurrency(totalInvested)}</span>
+                <span className="text-muted-foreground">Still to vote</span>
+                <span className="font-semibold">{request.status === "pending" ? waitingCount : 0} of {eligible}</span>
               </div>
               <p className="flex items-start gap-2 rounded-md bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
                 <ShieldCheck className="mt-0.5 size-3.5 shrink-0" />
-                Approval needs more than half of all invested capital. Unvoted capital counts as a no.
+                Approval needs more than half of all {eligible} investors. Anyone who has not voted when the timer ends counts as a no.
               </p>
             </CardContent>
           </Card>
@@ -195,7 +185,7 @@ export default async function DisbursementDetailPage({ params }: { params: { id:
               <CardTitle>Cast your vote</CardTitle>
               <CardDescription>
                 {request.status === "pending"
-                  ? "Your decision is private until results are published."
+                  ? "Your vote counts as one, whatever you invested."
                   : "The voting window is closed for this proposal."}
               </CardDescription>
             </CardHeader>

@@ -50,7 +50,7 @@ async function finalizeExpired(request: NextRequest) {
         continue;
       }
       finalized += 1;
-      if (data === "approved") approved += 1;
+      if (data === "approved" || data === "disbursed") approved += 1;
       else if (data === "rejected") rejected += 1;
     } catch (error) {
       failures.push({

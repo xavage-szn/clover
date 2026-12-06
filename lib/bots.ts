@@ -54,7 +54,7 @@ export function readMessage(message: string): MessageSignals {
 export type NegotiationInput = {
   listing: {
     title: string;
-    funding_model: "equity" | "fixed_gain";
+    funding_model: "equity" | "fixed_gain" | "shares";
     amount_requested: number;
     amount_raised: number;
     equity_offered: number | null;
@@ -100,10 +100,10 @@ const round1 = (value: number) => Math.round(value * 10) / 10;
 const roundHalf = (value: number) => Math.round(value * 2) / 2;
 const naira = (value: number) => `₦${Math.round(value).toLocaleString("en-NG")}`;
 
-function termsText(listingModel: "equity" | "fixed_gain", equity: number | null, fixed: number | null, months: number) {
-  const returnPart =
-    listingModel === "equity" ? (equity !== null ? `${round1(equity)}% equity` : "equity") : fixed !== null ? `${round1(fixed)}% fixed gain` : "a fixed gain";
-  return `${returnPart} over ${months} months`;
+function termsText(listingModel: "equity" | "fixed_gain" | "shares", equity: number | null, fixed: number | null, _months: number) {
+  if (listingModel === "shares") return "shares at the listed price, with dividends from profit";
+  if (listingModel === "equity") return equity !== null ? `${round1(equity)}% equity` : "an equity stake";
+  return fixed !== null ? `a ${round1(fixed)}% loan gain` : "a fixed loan gain";
 }
 
 /** How far above what the farmer listed the investor is asking, as a fraction. 0 means at or below. */

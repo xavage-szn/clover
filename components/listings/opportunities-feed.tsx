@@ -9,7 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Select } from "@/components/ui/select";
 import { LISTING_CATEGORIES } from "@/lib/constants";
-import { formatCurrency, percent } from "@/lib/utils";
+import { TypeFilterChips, applyTypeFilter, type TypeFilterValue } from "@/components/listings/type-filter";
+import { fundingLabel, isNewListing, returnLabel } from "@/lib/listing-meta";
+import { formatCurrency, formatRuntime, percent } from "@/lib/utils";
 import type { Listing } from "@/lib/types";
 
 export type FeedListing = Listing & {
@@ -27,15 +29,14 @@ export function OpportunitiesFeed({
 }) {
   const [query, setQuery] = React.useState("");
   const [category, setCategory] = React.useState("");
-  const [model, setModel] = React.useState("");
+  const [type, setType] = React.useState<TypeFilterValue>("all");
 
-  const filtered = listings.filter((listing) => {
+  const filtered = applyTypeFilter(listings, type).filter((listing) => {
     const matchesQuery = `${listing.title} ${listing.description} ${listing.location ?? ""}`
       .toLowerCase()
       .includes(query.toLowerCase());
     const matchesCategory = !category || listing.category === category;
-    const matchesModel = !model || listing.funding_model === model;
-    return matchesQuery && matchesCategory && matchesModel;
+    return matchesQuery && matchesCategory;
   });
 
   return (
@@ -48,7 +49,7 @@ export function OpportunitiesFeed({
         <p className="text-sm text-muted-foreground">{filtered.length} opportunities</p>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-[1fr_200px_180px]">
+      <div className="grid gap-3 sm:grid-cols-[1fr_200px]">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -67,12 +68,9 @@ export function OpportunitiesFeed({
             </option>
           ))}
         </Select>
-        <Select value={model} onChange={(event) => setModel(event.target.value)} aria-label="Funding model">
-          <option value="">All models</option>
-          <option value="equity">Equity</option>
-          <option value="fixed_gain">Fixed gain</option>
-        </Select>
       </div>
+
+      <TypeFilterChips value={type} onChange={setType} items={listings} />
 
       {filtered.length === 0 ? (
         <EmptyState
@@ -93,9 +91,10 @@ export function OpportunitiesFeed({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">{listing.category}</Badge>
-                      <Badge variant={listing.funding_model === "equity" ? "default" : "outline"}>
-                        {listing.funding_model === "equity" ? "Equity" : "Fixed gain"}
+                      <Badge variant={listing.funding_model === "fixed_gain" ? "default" : "outline"}>
+                        {fundingLabel(listing.funding_model)}
                       </Badge>
+                      {isNewListing(listing.created_at) ? <Badge variant="success">New</Badge> : null}
                     </div>
                     <h3 className="mt-3 line-clamp-2 text-lg font-semibold leading-snug group-hover:underline">
                       {listing.title}
@@ -108,10 +107,8 @@ export function OpportunitiesFeed({
                       {listing.location || listing.farmer?.state || "Nigeria"}
                     </p>
                     <p className="font-semibold">
-                      {listing.funding_model === "equity"
-                        ? `${listing.equity_offered ?? 0}% equity`
-                        : `${listing.fixed_gain_rate ?? 0}% gain`}
-                      <span className="font-normal text-muted-foreground"> · {listing.duration_months} months</span>
+                      {returnLabel(listing)}
+                      <span className="font-normal text-muted-foreground"> · {formatRuntime(listing.duration_minutes)} run</span>
                     </p>
                   </div>
                   <div>

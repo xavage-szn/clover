@@ -88,7 +88,7 @@ export function OfferResponsePanel({
   const [gain, setGain] = React.useState(
     currentTerms.fixedGainRate === null ? "" : String(currentTerms.fixedGainRate)
   );
-  const [duration, setDuration] = React.useState(String(currentTerms.durationMonths));
+  const duration = String(currentTerms.durationMonths);
   const [counterMessage, setCounterMessage] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<Action | null>(null);
@@ -241,7 +241,6 @@ export function OfferResponsePanel({
               setAmount(String(currentTerms.amount));
               setEquity(currentTerms.equityOffered === null ? "" : String(currentTerms.equityOffered));
               setGain(currentTerms.fixedGainRate === null ? "" : String(currentTerms.fixedGainRate));
-              setDuration(String(currentTerms.durationMonths));
               setCounterMessage(message);
               setDialogOpen(true);
             }}
@@ -282,7 +281,7 @@ export function OfferResponsePanel({
           open={dialogOpen}
           onOpenChange={setDialogOpen}
           title="Adjust these terms"
-          description="Send a counter-offer with the amount, return and duration you want."
+          description="Send a counter-offer with the amount and return you want."
         >
           <form
             className="space-y-4"
@@ -308,44 +307,35 @@ export function OfferResponsePanel({
               </div>
             </FormField>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              {fundingModel === "equity" ? (
-                <FormField label="Equity offered (%)" htmlFor="counter-equity" required>
-                  <Input
-                    id="counter-equity"
-                    type="number"
-                    min={1}
-                    max={80}
-                    step={0.5}
-                    value={equity}
-                    onChange={(event) => setEquity(event.target.value)}
-                  />
-                </FormField>
-              ) : (
-                <FormField label="Fixed gain (%)" htmlFor="counter-gain" required>
-                  <Input
-                    id="counter-gain"
-                    type="number"
-                    min={1}
-                    max={100}
-                    step={0.5}
-                    value={gain}
-                    onChange={(event) => setGain(event.target.value)}
-                  />
-                </FormField>
-              )}
-              <FormField label="Duration (months)" htmlFor="counter-duration" required>
+            {fundingModel === "shares" ? (
+              <p className="rounded-md border border-black/10 bg-secondary/40 p-3 text-xs leading-relaxed text-muted-foreground">
+                Shares have a fixed price, so only the amount can change.
+              </p>
+            ) : fundingModel === "equity" ? (
+              <FormField label="Equity offered (%)" htmlFor="counter-equity" required>
                 <Input
-                  id="counter-duration"
+                  id="counter-equity"
                   type="number"
                   min={1}
-                  max={60}
-                  step={1}
-                  value={duration}
-                  onChange={(event) => setDuration(event.target.value)}
+                  max={80}
+                  step={0.5}
+                  value={equity}
+                  onChange={(event) => setEquity(event.target.value)}
                 />
               </FormField>
-            </div>
+            ) : (
+              <FormField label="Loan gain (%)" htmlFor="counter-gain" required>
+                <Input
+                  id="counter-gain"
+                  type="number"
+                  min={1}
+                  max={100}
+                  step={0.5}
+                  value={gain}
+                  onChange={(event) => setGain(event.target.value)}
+                />
+              </FormField>
+            )}
 
             <FormField
               label="Message"
@@ -367,9 +357,8 @@ export function OfferResponsePanel({
               {currentTerms.equityOffered !== null
                 ? `${currentTerms.equityOffered}% equity`
                 : currentTerms.fixedGainRate !== null
-                  ? `${currentTerms.fixedGainRate}% fixed gain`
-                  : "return terms to confirm"}{" "}
-              · {currentTerms.durationMonths} months
+                  ? `${currentTerms.fixedGainRate}% loan gain`
+                  : "fixed share price"}
             </p>
 
             {error ? <p className="text-sm font-medium text-destructive" role="alert">{error}</p> : null}

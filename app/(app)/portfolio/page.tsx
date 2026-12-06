@@ -18,6 +18,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { BalanceCard } from "@/components/portfolio/balance-card";
 import { VirtualCard } from "@/components/portfolio/virtual-card";
+import { holdingValue, profitLoss, signed } from "@/lib/simulation/valuation";
 import { PortfolioAnalytics } from "@/components/portfolio/portfolio-analytics";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getCardDetails } from "@/lib/card";
@@ -31,10 +32,11 @@ const typeLabels: Record<TransactionType, string> = {
   deposit: "Wallet deposit",
   investment: "Investment",
   investment_return: "Investment return",
-  disbursement: "Disbursement",
+  disbursement: "Approved funds released",
   refund: "Refund",
 };
-const creditTypes: TransactionType[] = ["deposit", "investment_return", "refund"];
+// A disbursement is only ever recorded for the farmer receiving the approved funds.
+const creditTypes: TransactionType[] = ["deposit", "investment_return", "refund", "disbursement"];
 
 export const dynamic = "force-dynamic";
 
@@ -202,7 +204,7 @@ export default async function PortfolioPage({
 
       {/* On phones the card stays pinned under the top bar while the rest of the page scrolls beneath it */}
       <div className="header-blend relative z-20 -mx-4 px-4 pb-3 pt-1 max-lg:sticky max-lg:top-[calc(4rem+env(safe-area-inset-top))] lg:mx-auto lg:max-w-xl lg:px-0">
-        <VirtualCard holder={profile.full_name} last4={card.last4} expiry={card.expiry} />
+        <VirtualCard holder={profile.full_name} last4={card.last4} expiry={card.expiry} balance={available} />
       </div>
 
       <BalanceCard
@@ -287,6 +289,8 @@ export default async function PortfolioPage({
                 ))
               : investments.map((investment) => {
                   const listing = listingMap.get(investment.listing_id);
+                  const nowValue = listing ? holdingValue(listing, investment) : Number(investment.amount);
+                  const result = profitLoss(nowValue, Number(investment.amount));
                   return (
                     <li key={investment.id}>
                       <Link
@@ -296,7 +300,10 @@ export default async function PortfolioPage({
                         <div className="min-w-0 flex-1">
                           <p className="truncate font-medium group-hover:underline">{listing?.title ?? "Opportunity"}</p>
                           <p className="mt-1 text-xs text-muted-foreground">
-                            {formatCurrency(investment.amount)} invested on {formatDate(investment.created_at)}
+                            {formatCurrency(investment.amount)} invested on {formatDate(investment.created_at)} · worth{" "}
+                            <span className={result.delta >= 0 ? "text-emerald-700" : "text-red-700"}>
+                              {formatCurrency(nowValue)} ({signed(result.pct)}%)
+                            </span>
                           </p>
                           {listing ? (
                             <Progress

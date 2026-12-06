@@ -13,7 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
 import type { FundingModel, ListingStatus } from "@/lib/types";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatRuntime } from "@/lib/utils";
 import { offerSchema } from "@/lib/validations";
 
 type CreateOfferRpc = {
@@ -32,7 +32,10 @@ export type OfferFormProps = {
   equityOffered: number | null;
   fixedGainRate: number | null;
   durationMonths: number;
+  durationMinutes: number;
+  sharePrice: number;
   amountRequested: number;
+  amountRaised: number;
   farmerName: string;
 };
 
@@ -45,7 +48,10 @@ export function OfferForm({
   equityOffered,
   fixedGainRate,
   durationMonths,
+  durationMinutes,
+  sharePrice,
   amountRequested,
+  amountRaised,
   farmerName,
 }: OfferFormProps) {
   const router = useRouter();
@@ -54,17 +60,21 @@ export function OfferForm({
   const [amount, setAmount] = React.useState("");
   const [equity, setEquity] = React.useState(equityOffered === null ? "" : String(equityOffered));
   const [gain, setGain] = React.useState(fixedGainRate === null ? "" : String(fixedGainRate));
-  const [duration, setDuration] = React.useState(String(durationMonths));
   const [message, setMessage] = React.useState("");
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [submitting, setSubmitting] = React.useState(false);
 
+  const remaining = Math.max(0, amountRequested - amountRaised);
+  const shareCount = Number(amount) > 0 && sharePrice > 0 ? Math.min(Number(amount), remaining) / sharePrice : 0;
+
   const requestedTerms = [
-    formatCurrency(amountRequested),
-    fundingModel === "equity"
-      ? `${equityOffered ?? 0}% equity`
-      : `${fixedGainRate ?? 0}% fixed gain`,
-    `${durationMonths} months`,
+    `${formatCurrency(remaining)} still needed`,
+    fundingModel === "shares"
+      ? `${formatCurrency(sharePrice)} per share, dividends on profit`
+      : fundingModel === "equity"
+        ? `${equityOffered ?? 0}% equity`
+        : `${fixedGainRate ?? 0}% loan gain`,
+    `runs ${formatRuntime(durationMinutes)}`,
   ].join(" · ");
 
   function clearField(field: string) {
@@ -85,9 +95,14 @@ export function OfferForm({
       amount,
       equity_offered: fundingModel === "equity" ? equity : null,
       fixed_gain_rate: fundingModel === "fixed_gain" ? gain : null,
-      duration_months: duration,
+      duration_months: durationMonths,
       message,
     });
+
+    if (parsed.success && parsed.data.amount > remaining + 0.01) {
+      setErrors({ amount: `This project only needs ${formatCurrency(remaining)} more.` });
+      return;
+    }
 
     if (!parsed.success) {
       const fieldErrors: Record<string, string> = {};
@@ -212,7 +227,11 @@ export function OfferForm({
             htmlFor="offer-amount"
             required
             error={errors.amount}
-            hint={`Minimum ${formatCurrency(1000)}. You can offer more than the amount requested.`}
+            hint={
+              fundingModel === "shares" && shareCount > 0
+                ? `About ${shareCount.toLocaleString("en-NG", { maximumFractionDigits: 2 })} shares. Up to ${formatCurrency(remaining)}.`
+                : `Minimum ${formatCurrency(1000)}. Up to ${formatCurrency(remaining)}.`
+            }
           >
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">₦</span>
@@ -220,9 +239,10 @@ export function OfferForm({
                 id="offer-amount"
                 type="number"
                 min={1000}
+                max={remaining}
                 step={1000}
                 inputMode="numeric"
-                placeholder={String(Math.max(1000, amountRequested))}
+                placeholder={String(Math.max(1000, Math.round(remaining)))}
                 className="pl-7"
                 value={amount}
                 onChange={(event) => {
@@ -234,75 +254,60 @@ export function OfferForm({
             </div>
           </FormField>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {fundingModel === "equity" ? (
-              <FormField
-                label="Equity you want (%)"
-                htmlFor="offer-equity"
-                required
-                error={errors.equity_offered}
-                hint={`Farmer asked for ${equityOffered ?? 0}%.`}
-              >
-                <Input
-                  id="offer-equity"
-                  type="number"
-                  min={1}
-                  max={80}
-                  step={0.5}
-                  value={equity}
-                  onChange={(event) => {
-                    setEquity(event.target.value);
-                    clearField("equity_offered");
-                  }}
-                  aria-invalid={Boolean(errors.equity_offered)}
-                />
-              </FormField>
-            ) : (
-              <FormField
-                label="Fixed gain (%)"
-                htmlFor="offer-gain"
-                required
-                error={errors.fixed_gain_rate}
-                hint={`Farmer offered ${fixedGainRate ?? 0}%.`}
-              >
-                <Input
-                  id="offer-gain"
-                  type="number"
-                  min={1}
-                  max={100}
-                  step={0.5}
-                  value={gain}
-                  onChange={(event) => {
-                    setGain(event.target.value);
-                    clearField("fixed_gain_rate");
-                  }}
-                  aria-invalid={Boolean(errors.fixed_gain_rate)}
-                />
-              </FormField>
-            )}
-
-            <FormField
-              label="Duration (months)"
-              htmlFor="offer-duration"
-              required
-              error={errors.duration_months}
-              hint={`Farmer proposed ${durationMonths} months.`}
-            >
-              <Input
-                id="offer-duration"
-                type="number"
-                min={1}
-                max={60}
-                step={1}
-                value={duration}
-                onChange={(event) => {
-                  setDuration(event.target.value);
-                  clearField("duration_months");
-                }}
-                aria-invalid={Boolean(errors.duration_months)}
-              />
-            </FormField>
-          </div>
+          {fundingModel === "shares" ? (
+            <p className="rounded-md border border-black/10 bg-secondary/40 p-3 text-xs leading-relaxed text-muted-foreground">
+              Shares are priced at {formatCurrency(sharePrice)} each. Shareholders receive dividends whenever the
+              project adds profit, and the value of every share moves with the project&apos;s funds.
+            </p>
+          ) : (
+            <div className="grid gap-4">
+              {fundingModel === "equity" ? (
+                <FormField
+                  label="Equity you want (%)"
+                  htmlFor="offer-equity"
+                  required
+                  error={errors.equity_offered}
+                  hint={`Farmer asked for ${equityOffered ?? 0}%. Equity holders do not receive dividends.`}
+                >
+                  <Input
+                    id="offer-equity"
+                    type="number"
+                    min={1}
+                    max={80}
+                    step={0.5}
+                    value={equity}
+                    onChange={(event) => {
+                      setEquity(event.target.value);
+                      clearField("equity_offered");
+                    }}
+                    aria-invalid={Boolean(errors.equity_offered)}
+                  />
+                </FormField>
+              ) : (
+                <FormField
+                  label="Loan gain (%)"
+                  htmlFor="offer-gain"
+                  required
+                  error={errors.fixed_gain_rate}
+                  hint={`Farmer offered ${fixedGainRate ?? 0}%, paid with your principal at maturity.`}
+                >
+                  <Input
+                    id="offer-gain"
+                    type="number"
+                    min={1}
+                    max={100}
+                    step={0.5}
+                    value={gain}
+                    onChange={(event) => {
+                      setGain(event.target.value);
+                      clearField("fixed_gain_rate");
+                    }}
+                    aria-invalid={Boolean(errors.fixed_gain_rate)}
+                  />
+                </FormField>
+              )}
+            </div>
+          )}
 
           <FormField
             label="Message to the farmer"

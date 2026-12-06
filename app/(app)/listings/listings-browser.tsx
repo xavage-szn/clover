@@ -19,18 +19,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Select } from "@/components/ui/select";
+import { Countdown } from "@/components/simulation/countdown";
+import { TypeFilterChips, applyTypeFilter, type TypeFilterValue } from "@/components/listings/type-filter";
 import { LISTING_CATEGORIES } from "@/lib/constants";
+import { fundingLabel, isNewListing, returnLabel } from "@/lib/listing-meta";
 import { BotBadge } from "@/components/offers/bot-watcher";
 import { isDemoListingId } from "@/lib/mock/explore-listings";
 import type { ListingWithFarmer } from "@/lib/types";
-import { formatCurrency, percent, truncate } from "@/lib/utils";
-
-function expectedReturn(listing: ListingWithFarmer) {
-  if (listing.funding_model === "equity") {
-    return listing.equity_offered ? `${listing.equity_offered}% equity` : "Equity stake";
-  }
-  return listing.fixed_gain_rate ? `${listing.fixed_gain_rate}% fixed gain` : "Fixed gain";
-}
+import { formatCurrency, formatRuntime, percent, truncate } from "@/lib/utils";
 
 function locationOf(listing: ListingWithFarmer) {
   if (listing.location) return listing.location;
@@ -43,13 +39,23 @@ function locationOf(listing: ListingWithFarmer) {
 export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] }) {
   const [query, setQuery] = React.useState("");
   const [category, setCategory] = React.useState("all");
-  const [model, setModel] = React.useState("all");
+  const [type, setType] = React.useState<TypeFilterValue>("all");
+  const [stage, setStage] = React.useState("open");
+
+  const inStage = React.useMemo(
+    () =>
+      listings.filter((listing) => {
+        if (stage === "open") return listing.status === "active";
+        if (stage === "progress") return listing.status === "in_progress";
+        return listing.status === "matured";
+      }),
+    [listings, stage]
+  );
 
   const filtered = React.useMemo(() => {
     const term = query.trim().toLowerCase();
-    return listings.filter((listing) => {
+    return applyTypeFilter(inStage, type).filter((listing) => {
       if (category !== "all" && listing.category !== category) return false;
-      if (model !== "all" && listing.funding_model !== model) return false;
       if (!term) return true;
       return [
         listing.title,
@@ -62,14 +68,14 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
         .toLowerCase()
         .includes(term);
     });
-  }, [listings, query, category, model]);
+  }, [inStage, query, category, type]);
 
-  const hasFilters = query !== "" || category !== "all" || model !== "all";
+  const hasFilters = query !== "" || category !== "all" || type !== "all";
 
   function resetFilters() {
     setQuery("");
     setCategory("all");
-    setModel("all");
+    setType("all");
   }
 
   return (
@@ -118,14 +124,14 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
           ))}
         </Select>
         <Select
-          value={model}
-          onChange={(event) => setModel(event.target.value)}
-          aria-label="Filter by funding model"
+          value={stage}
+          onChange={(event) => setStage(event.target.value)}
+          aria-label="Filter by stage"
           className="sm:w-48"
         >
-          <option value="all">All funding models</option>
-          <option value="equity">Equity</option>
-          <option value="fixed_gain">Fixed gain</option>
+          <option value="open">Open to invest</option>
+          <option value="progress">In progress</option>
+          <option value="done">Matured</option>
         </Select>
         {hasFilters ? (
           <Button type="button" variant="ghost" onClick={resetFilters} className="sm:w-auto">
@@ -134,6 +140,8 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
           </Button>
         ) : null}
       </div>
+
+      <TypeFilterChips value={type} onChange={setType} items={inStage} className="mt-4" />
 
       {filtered.length > 0 ? (
         <ul className="mt-8 divide-y divide-black/15 border-y border-black/15">
@@ -151,12 +159,17 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
                         {listing.category}
                       </Badge>
                       <Badge
-                        variant={listing.funding_model === "equity" ? "outline" : "default"}
+                        variant={listing.funding_model === "fixed_gain" ? "default" : "outline"}
                         className="gap-1 text-[11px]"
                       >
-                        {listing.funding_model === "equity" ? <Sprout /> : <TrendingUp />}
-                        {listing.funding_model === "equity" ? "Equity" : "Fixed gain"}
+                        {listing.funding_model === "fixed_gain" ? <TrendingUp /> : <Sprout />}
+                        {fundingLabel(listing.funding_model)}
                       </Badge>
+                      {!isDemoListingId(listing.id) && isNewListing(listing.created_at) ? (
+                        <Badge variant="success" className="text-[11px]">
+                          New
+                        </Badge>
+                      ) : null}
                       {isDemoListingId(listing.id) ? (
                         <Badge variant="outline" className="text-[11px]">
                           Demo
@@ -183,13 +196,28 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
                   <dl className="grid grid-cols-3 gap-4 text-sm md:grid-cols-1 md:gap-3">
                     <div>
                       <dt className="text-[11px] uppercase tracking-widest text-muted-foreground">Return</dt>
-                      <dd className="mt-0.5 font-semibold">{expectedReturn(listing)}</dd>
+                      <dd className="mt-0.5 font-semibold">{returnLabel(listing)}</dd>
                     </div>
                     <div>
-                      <dt className="text-[11px] uppercase tracking-widest text-muted-foreground">Term</dt>
+                      <dt className="text-[11px] uppercase tracking-widest text-muted-foreground">
+                        {listing.status === "active" ? "Closes" : "Runtime"}
+                      </dt>
                       <dd className="mt-0.5 flex items-center gap-1.5 font-semibold">
-                        <Clock3 className="size-3.5 text-muted-foreground" />
-                        {listing.duration_months} months
+                        {isDemoListingId(listing.id) ? (
+                          <>
+                            <Clock3 className="size-3.5 text-muted-foreground" />
+                            {listing.duration_months} months
+                          </>
+                        ) : listing.status === "active" ? (
+                          <Countdown to={listing.funding_ends_at} closedLabel="Closing" />
+                        ) : listing.status === "in_progress" ? (
+                          <Countdown to={listing.matures_at} prefix="Matures in" closedLabel="Maturing" />
+                        ) : (
+                          <>
+                            <Clock3 className="size-3.5 text-muted-foreground" />
+                            {formatRuntime(listing.duration_minutes)}
+                          </>
+                        )}
                       </dd>
                     </div>
                     <div className="min-w-0">

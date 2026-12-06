@@ -42,7 +42,7 @@ export default async function MyListingsPage() {
   const listings = error ? [] : ((data ?? []) as unknown as Listing[]);
   const totalRaised = listings.reduce((sum, item) => sum + Number(item.amount_raised ?? 0), 0);
   const activeCount = listings.filter((item) => item.status === "active").length;
-  const fundedCount = listings.filter((item) => item.status === "funded").length;
+  const fundedCount = listings.filter((item) => ["funded", "in_progress", "matured"].includes(item.status)).length;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -132,7 +132,7 @@ export default async function MyListingsPage() {
                               <ArrowUpRight />
                             </Link>
                           </Button>
-                          {listing.status === "funded" ? (
+                          {listing.status === "funded" || listing.status === "in_progress" ? (
                             <Button asChild variant="outline" size="sm">
                               <Link href="/disbursements">Disbursements</Link>
                             </Button>

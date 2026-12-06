@@ -320,3 +320,26 @@ export async function runPayoutAction(requestId: string): Promise<ActionResult> 
     return { ok: false, message: plainError(error) };
   }
 }
+
+/** Pause, resume or change how busy the market simulation is. Admin only. */
+export async function setSimulationAction(
+  enabled: boolean,
+  intensity: "low" | "normal" | "high"
+): Promise<ActionResult> {
+  try {
+    const adminId = await verifiedAdminId();
+    if (!["low", "normal", "high"].includes(intensity)) {
+      return { ok: false, message: "Choose low, normal or high." };
+    }
+    const admin = createAdminClient() as unknown as SupabaseClient;
+    const { error } = await admin.from("sim_state").update({ enabled, intensity }).eq("id", 1);
+    if (error) return { ok: false, message: error.message };
+    await writeAudit(admin, adminId, enabled ? "simulation_resumed" : "simulation_paused", "simulation", "1", {
+      intensity,
+    });
+    revalidatePath("/admin");
+    return { ok: true, message: enabled ? `Simulation running (${intensity}).` : "Simulation paused." };
+  } catch (error) {
+    return { ok: false, message: plainError(error) };
+  }
+}

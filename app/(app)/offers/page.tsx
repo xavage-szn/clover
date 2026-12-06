@@ -31,7 +31,6 @@ function offerTerms(offer: Offer) {
   const parts = [formatCurrency(offer.amount)];
   if (offer.equity_offered !== null) parts.push(`${offer.equity_offered}% equity`);
   if (offer.fixed_gain_rate !== null) parts.push(`${offer.fixed_gain_rate}% fixed gain`);
-  parts.push(`${offer.duration_months} months`);
   return parts.join(" · ");
 }
 

@@ -17,9 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { fundingLabel } from "@/lib/listing-meta";
+import { holdingValue, profitLoss, signed } from "@/lib/simulation/valuation";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
-import type { InvestmentWithListing } from "@/lib/types";
-import { formatCurrency, formatDate, percent, truncate } from "@/lib/utils";
+import type { InvestmentWithListing, Listing } from "@/lib/types";
+import { cn, formatCurrency, formatDate, formatRuntime, percent, truncate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -38,10 +40,16 @@ export default async function InvestmentsPage() {
     .eq("investor_id", user.id)
     .order("created_at", { ascending: false });
 
-  const investments = error ? [] : ((data ?? []) as unknown as InvestmentWithListing[]);
+  const investments = (error ? [] : ((data ?? []) as unknown as InvestmentWithListing[])).filter(
+    (item) => item.status !== "cancelled"
+  );
+  const valueOf = (item: InvestmentWithListing) =>
+    item.listings ? holdingValue(item.listings as unknown as Listing, item) : Number(item.amount ?? 0);
   const totalInvested = investments.reduce((sum, item) => sum + Number(item.amount ?? 0), 0);
-  const activeCount = investments.filter((item) => item.status === "active").length;
-  const fundedCount = investments.filter((item) => item.listings?.status === "funded").length;
+  const totalValue = investments.reduce((sum, item) => sum + valueOf(item), 0);
+  const totalDividends = investments.reduce((sum, item) => sum + Number(item.dividends_received ?? 0), 0);
+  const overall = profitLoss(totalValue, totalInvested);
+  const runningCount = investments.filter((item) => item.listings?.status === "in_progress").length;
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -51,15 +59,20 @@ export default async function InvestmentsPage() {
         </p>
         <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">My investments</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Follow the farms you back and see how close each opportunity is to its funding goal.
+          Watch what each investment is worth as projects earn, spend and pay out.
         </p>
       </div>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Total invested" value={formatCurrency(totalInvested)} icon={Wallet} />
-        <StatCard label="Investments" value={String(investments.length)} icon={Landmark} />
-        <StatCard label="Active positions" value={String(activeCount)} icon={TrendingUp} />
-        <StatCard label="Fully funded" value={String(fundedCount)} icon={Landmark} />
+        <StatCard
+          label="Current value"
+          value={formatCurrency(totalValue)}
+          hint={`${signed(overall.delta)} (${signed(overall.pct)}%)`}
+          icon={TrendingUp}
+        />
+        <StatCard label="Dividends received" value={formatCurrency(totalDividends)} icon={Landmark} />
+        <StatCard label="Projects running" value={String(runningCount)} icon={Landmark} />
       </div>
 
       <Card className="mt-6">
@@ -70,9 +83,9 @@ export default async function InvestmentsPage() {
                 <TableRow>
                   <TableHead>Opportunity</TableHead>
                   <TableHead>Invested</TableHead>
-                  <TableHead>Listing progress</TableHead>
-                  <TableHead>Expected return</TableHead>
-                  <TableHead>Status</TableHead>
+                  <TableHead>Value now</TableHead>
+                  <TableHead>Dividends</TableHead>
+                  <TableHead>Project</TableHead>
                   <TableHead>Invested on</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
@@ -83,19 +96,9 @@ export default async function InvestmentsPage() {
                   const progress = listing
                     ? percent(listing.amount_raised, listing.amount_requested)
                     : 0;
-                  const rate =
-                    listing?.funding_model === "equity"
-                      ? listing.equity_offered
-                      : listing?.fixed_gain_rate;
-                  const expectedReturn = !listing
-                    ? "—"
-                    : listing.funding_model === "equity"
-                      ? rate
-                        ? `${rate}% equity`
-                        : "Equity stake"
-                      : rate
-                        ? `${formatCurrency(Number(investment.amount) * (Number(rate) / 100))} (${rate}%)`
-                        : "Fixed gain";
+                  const value = valueOf(investment);
+                  const result = profitLoss(value, Number(investment.amount));
+                  const left = listing?.matures_at ? new Date(listing.matures_at).getTime() - Date.now() : null;
 
                   return (
                     <TableRow key={investment.id}>
@@ -117,25 +120,44 @@ export default async function InvestmentsPage() {
                       <TableCell className="font-medium">
                         {formatCurrency(investment.amount)}
                       </TableCell>
+                      <TableCell>
+                        <p className="font-medium tabular-nums">{formatCurrency(value)}</p>
+                        <p
+                          className={cn(
+                            "mt-0.5 text-xs tabular-nums",
+                            result.delta >= 0 ? "text-emerald-700" : "text-red-700"
+                          )}
+                        >
+                          {signed(result.delta)} ({signed(result.pct)}%)
+                        </p>
+                      </TableCell>
+                      <TableCell className="tabular-nums">
+                        {listing?.funding_model === "shares" ? (
+                          formatCurrency(investment.dividends_received)
+                        ) : (
+                          <span className="text-xs text-muted-foreground">None for this type</span>
+                        )}
+                      </TableCell>
                       <TableCell className="w-44">
-                        <div className="flex items-center gap-2">
-                          <Progress value={progress} className="w-20" />
-                          <span className="text-xs text-muted-foreground">{progress}%</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {listing ? (
+                            <Badge variant="secondary" className="whitespace-nowrap">
+                              {fundingLabel(listing.funding_model)}
+                            </Badge>
+                          ) : null}
+                          {listing ? <StatusBadge status={listing.status} /> : null}
                         </div>
-                        {listing ? (
+                        {listing?.status === "active" ? (
+                          <div className="mt-2 flex items-center gap-2">
+                            <Progress value={progress} className="w-20" />
+                            <span className="text-xs text-muted-foreground">{progress}%</span>
+                          </div>
+                        ) : listing?.status === "in_progress" && left !== null ? (
                           <p className="mt-1 text-[11px] text-muted-foreground">
-                            {formatCurrency(listing.amount_raised, { compact: true })} of{" "}
-                            {formatCurrency(listing.amount_requested, { compact: true })}
+                            {left > 0 ? `Matures in ${Math.max(1, Math.ceil(left / 60_000))} min` : "Maturing now"} · runs{" "}
+                            {formatRuntime(listing.duration_minutes)}
                           </p>
                         ) : null}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary" className="whitespace-nowrap">
-                          {expectedReturn}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <StatusBadge status={investment.status} />
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-sm text-muted-foreground">
                         {formatDate(investment.created_at)}

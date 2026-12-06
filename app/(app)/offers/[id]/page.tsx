@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { EmptyState } from "@/components/ui/empty-state";
 import { createClient, getProfile, getSessionUser } from "@/lib/supabase/server";
 import type { Listing, Offer, OfferMessage, Profile } from "@/lib/types";
-import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
+import { cn, formatCurrency, formatDateTime, formatRuntime } from "@/lib/utils";
 import { BotBadge, BotTyping } from "@/components/offers/bot-watcher";
 import { runBotReply } from "@/lib/bot-negotiation";
 import { isBotEmail } from "@/lib/bots";
@@ -31,9 +31,6 @@ function snapshotTerms(snapshot: Record<string, unknown>) {
 
   const gain = Number(snapshot.fixed_gain_rate);
   if (Number.isFinite(gain) && gain > 0) parts.push(`${gain}% fixed gain`);
-
-  const duration = Number(snapshot.duration_months);
-  if (Number.isFinite(duration) && duration > 0) parts.push(`${duration} months`);
 
   if (typeof snapshot.status === "string" && snapshot.status.length > 0) {
     parts.push(snapshot.status.replace(/_/g, " "));
@@ -96,7 +93,9 @@ export default async function OfferDetailPage({ params }: { params: { id: string
   }
 
   const returnTerms =
-    offer.equity_offered !== null
+    listing?.funding_model === "shares"
+      ? `${formatCurrency(Number(listing.share_price))} per share, dividends on profit`
+      : offer.equity_offered !== null
       ? `${offer.equity_offered}% equity`
       : offer.fixed_gain_rate !== null
         ? `${offer.fixed_gain_rate}% fixed gain`
@@ -152,13 +151,13 @@ export default async function OfferDetailPage({ params }: { params: { id: string
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">
-                  {listing?.funding_model === "fixed_gain" ? "Fixed gain" : "Equity"}
+                  {listing ? (listing.funding_model === "fixed_gain" ? "Loan gain" : listing.funding_model === "shares" ? "Shares" : "Equity") : "Terms"}
                 </p>
                 <p className="mt-1 font-semibold">{returnTerms}</p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Duration</p>
-                <p className="mt-1 font-semibold">{offer.duration_months} months</p>
+                <p className="mt-1 font-semibold">{listing ? formatRuntime(listing.duration_minutes) : "—"}</p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Last updated</p>

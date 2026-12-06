@@ -21,6 +21,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Tabs } from "@/components/ui/tabs";
+import { SimControls } from "@/components/simulation/sim-controls";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { Listing, Profile } from "@/lib/types";
@@ -65,6 +66,17 @@ export default async function AdminOverviewPage() {
       .order("created_at", { ascending: false })
       .limit(5),
   ]);
+
+  const [simStateResult, simLogResult] = await Promise.all([
+    admin.from("sim_state").select("enabled, intensity, last_tick_at").eq("id", 1).maybeSingle(),
+    admin.from("sim_log").select("id, kind, detail, created_at").order("id", { ascending: false }).limit(8),
+  ]);
+  const simState = (simStateResult.data ?? { enabled: true, intensity: "normal", last_tick_at: null }) as {
+    enabled: boolean;
+    intensity: "low" | "normal" | "high";
+    last_tick_at: string | null;
+  };
+  const simLog = (simLogResult.data ?? []) as { id: number; kind: string; detail: string; created_at: string }[];
 
   const pendingListings = pendingListingsResult.data ?? [];
   const recentDisputes = recentDisputesResult.data ?? [];
@@ -231,6 +243,33 @@ export default async function AdminOverviewPage() {
           icon={MessageSquareWarning}
         />
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Market simulation</CardTitle>
+          <CardDescription>
+            {simState.enabled ? "Bots are investing, voting and creating opportunities." : "Paused. Nothing moves until you resume it."}
+            {simState.last_tick_at ? ` Last tick ${new Date(simState.last_tick_at).toLocaleTimeString("en-NG")}.` : ""}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <SimControls enabled={simState.enabled} intensity={simState.intensity} />
+          {simLog.length ? (
+            <ul className="divide-y divide-black/10 border-y border-black/10 text-sm">
+              {simLog.map((entry) => (
+                <li key={entry.id} className="flex items-start justify-between gap-3 py-2">
+                  <span className={entry.kind === "error" ? "text-destructive" : ""}>{entry.detail}</span>
+                  <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+                    {new Date(entry.created_at).toLocaleTimeString("en-NG")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">No simulated events yet.</p>
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

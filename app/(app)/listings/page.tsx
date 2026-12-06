@@ -17,7 +17,7 @@ export default async function ListingsPage() {
   const { data, error } = await supabase
     .from("listings")
     .select("*, profiles(id, full_name, avatar_url, city, state, email)")
-    .eq("status", "active")
+    .in("status", ["active", "in_progress", "matured"])
     .order("created_at", { ascending: false });
 
   const live = error

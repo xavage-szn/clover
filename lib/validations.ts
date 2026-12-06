@@ -143,18 +143,19 @@ export const listingSchema = z
       .max(2000),
     category: z.string().min(2, "Select a category"),
     location: z.string().trim().min(2, "Enter the farm location"),
-    funding_model: z.enum(["equity", "fixed_gain"]),
+    funding_model: z.enum(["shares", "equity", "fixed_gain"]),
     amount_requested: z.coerce
       .number({ invalid_type_error: "Enter an amount" })
       .min(MINIMUM_INVESTMENT, `Minimum request is ₦${MINIMUM_INVESTMENT.toLocaleString()}`)
       .max(100_000_000, "Amount is too large"),
     equity_offered: z.coerce.number().min(1).max(80).nullable().optional(),
     fixed_gain_rate: z.coerce.number().min(1).max(100).nullable().optional(),
-    duration_months: z.coerce
+    duration_minutes: z.coerce
       .number()
-      .int("Use whole months")
-      .min(1, "Minimum 1 month")
-      .max(60, "Maximum 60 months"),
+      .int("Use whole minutes")
+      .min(5, "Minimum runtime is 5 minutes")
+      .max(1440, "Maximum runtime is 24 hours"),
+    share_price: z.coerce.number().min(100, "Minimum share price is ₦100").max(1_000_000).optional(),
     target_date: z.string().optional().nullable(),
   })
   .superRefine((data, ctx) => {

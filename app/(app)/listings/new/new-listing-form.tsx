@@ -12,7 +12,7 @@ import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
-import { LISTING_CATEGORIES } from "@/lib/constants";
+import { FUNDING_TYPES, LISTING_CATEGORIES, RUNTIME_OPTIONS } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import type { FundingModel } from "@/lib/types";
 import { listingSchema } from "@/lib/validations";
@@ -26,7 +26,8 @@ type FormState = {
   amount_requested: string;
   equity_offered: string;
   fixed_gain_rate: string;
-  duration_months: string;
+  duration_minutes: string;
+  share_price: string;
   target_date: string;
 };
 
@@ -35,11 +36,12 @@ const INITIAL_FORM: FormState = {
   description: "",
   category: "",
   location: "",
-  funding_model: "equity",
+  funding_model: "shares",
   amount_requested: "",
   equity_offered: "",
   fixed_gain_rate: "",
-  duration_months: "12",
+  duration_minutes: "60",
+  share_price: "1000",
   target_date: "",
 };
 
@@ -74,7 +76,8 @@ export function NewListingForm({ userId }: { userId: string }) {
         form.funding_model === "fixed_gain" && form.fixed_gain_rate !== ""
           ? form.fixed_gain_rate
           : null,
-      duration_months: form.duration_months,
+      duration_minutes: form.duration_minutes,
+      share_price: form.funding_model === "shares" ? form.share_price : undefined,
       target_date: form.target_date || null,
     });
 
@@ -104,7 +107,9 @@ export function NewListingForm({ userId }: { userId: string }) {
       amount_requested: values.amount_requested,
       equity_offered: values.funding_model === "equity" ? values.equity_offered : null,
       fixed_gain_rate: values.funding_model === "fixed_gain" ? values.fixed_gain_rate : null,
-      duration_months: values.duration_months,
+      duration_months: 1,
+      duration_minutes: values.duration_minutes,
+      share_price: values.funding_model === "shares" ? values.share_price ?? 1000 : 1000,
       target_date: values.target_date || null,
       status: "pending_review",
     });
@@ -225,8 +230,11 @@ export function NewListingForm({ userId }: { userId: string }) {
                     update("funding_model", event.target.value as FundingModel)
                   }
                 >
-                  <option value="equity">Equity — share ownership</option>
-                  <option value="fixed_gain">Fixed gain — agreed rate</option>
+                  {FUNDING_TYPES.map((type) => (
+                    <option key={type.value} value={type.value}>
+                      {type.label}
+                    </option>
+                  ))}
                 </Select>
               </FormField>
 
@@ -258,7 +266,7 @@ export function NewListingForm({ userId }: { userId: string }) {
                   htmlFor="equity-offered"
                   required
                   error={errors.equity_offered?.[0]}
-                  hint="The percentage of your business you are offering investors."
+                  hint="The stake investors share. Equity holders get no dividends; their value follows the project pool."
                 >
                   <Input
                     id="equity-offered"
@@ -268,19 +276,19 @@ export function NewListingForm({ userId }: { userId: string }) {
                     step="0.5"
                     value={form.equity_offered}
                     onChange={(event) => update("equity_offered", event.target.value)}
-                    placeholder="20"
+                    placeholder="15"
                     aria-invalid={Boolean(errors.equity_offered)}
                   />
                 </FormField>
               </div>
-            ) : (
+            ) : form.funding_model === "fixed_gain" ? (
               <div className="sm:max-w-xs">
                 <FormField
-                  label="Fixed gain rate (%)"
+                  label="Loan gain rate (%)"
                   htmlFor="fixed-gain-rate"
                   required
                   error={errors.fixed_gain_rate?.[0]}
-                  hint="The agreed return rate paid on invested capital."
+                  hint="Paid on top of the principal when the project matures."
                 >
                   <Input
                     id="fixed-gain-rate"
@@ -295,24 +303,46 @@ export function NewListingForm({ userId }: { userId: string }) {
                   />
                 </FormField>
               </div>
+            ) : (
+              <div className="sm:max-w-xs">
+                <FormField
+                  label="Price per share (₦)"
+                  htmlFor="share-price"
+                  error={errors.share_price?.[0]}
+                  hint="Shareholders receive dividends when you add profit."
+                >
+                  <Input
+                    id="share-price"
+                    type="number"
+                    min={100}
+                    step="100"
+                    value={form.share_price}
+                    onChange={(event) => update("share_price", event.target.value)}
+                    aria-invalid={Boolean(errors.share_price)}
+                  />
+                </FormField>
+              </div>
             )}
 
             <div className="grid gap-5 sm:grid-cols-2">
               <FormField
-                label="Duration (months)"
-                htmlFor="duration-months"
+                label="Project runtime"
+                htmlFor="duration-minutes"
                 required
-                error={errors.duration_months?.[0]}
+                error={errors.duration_minutes?.[0]}
+                hint="How long the project runs once fully funded, on the accelerated test clock."
               >
-                <Input
-                  id="duration-months"
-                  type="number"
-                  min={1}
-                  max={60}
-                  value={form.duration_months}
-                  onChange={(event) => update("duration_months", event.target.value)}
-                  aria-invalid={Boolean(errors.duration_months)}
-                />
+                <Select
+                  id="duration-minutes"
+                  value={form.duration_minutes}
+                  onChange={(event) => update("duration_minutes", event.target.value)}
+                >
+                  {RUNTIME_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
               </FormField>
 
               <FormField

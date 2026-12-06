@@ -39,11 +39,12 @@ export function formatDateTime(value: string | Date | null | undefined) {
   return formatDate(value, { hour: "numeric", minute: "2-digit" });
 }
 
-export function timeRemaining(value: string | Date | null | undefined) {
+export function timeRemaining(value: string | Date | null | undefined, closedLabel = "Voting closed") {
   if (!value) return "—";
   const end = new Date(value).getTime();
   const diff = end - Date.now();
-  if (diff <= 0) return "Voting closed";
+  if (diff <= 0) return closedLabel;
+  if (diff < 60_000) return `${Math.ceil(diff / 1000)}s left`;
   const hours = Math.floor(diff / 3_600_000);
   const minutes = Math.floor((diff % 3_600_000) / 60_000);
   if (hours >= 24) {
@@ -84,4 +85,13 @@ export function generateReference(prefix = "CLV") {
   const stamp = Date.now().toString(36).toUpperCase();
   const random = Math.random().toString(36).slice(2, 8).toUpperCase();
   return `${prefix}-${stamp}-${random}`;
+}
+
+/** "5 minutes", "1 hour", "90 minutes": the project runtime on the accelerated clock. */
+export function formatRuntime(minutes: number | null | undefined) {
+  const value = Number(minutes ?? 0);
+  if (!value) return "—";
+  if (value < 60) return `${value} min`;
+  if (value % 60 === 0) return `${value / 60} hr`;
+  return `${Math.floor(value / 60)} hr ${value % 60} min`;
 }

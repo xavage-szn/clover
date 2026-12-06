@@ -3,12 +3,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Heart, Info, Search } from "lucide-react";
-import { CloverLogo } from "@/components/mobile/clover-logo";
+import { TypeFilterChips, applyTypeFilter, type TypeFilterValue } from "@/components/listings/type-filter";
 import { InvestmentCard, type MobileOpportunity } from "@/components/mobile/investment-card";
 import { PillInput } from "@/components/mobile/pill-input";
 import { useWishlist } from "@/lib/hooks/use-wishlist";
 import { MOCK_OPPORTUNITIES } from "@/lib/mock/opportunities";
-import { cn } from "@/lib/utils";
+import { fundingLabel, returnLabel } from "@/lib/listing-meta";
+import type { Listing } from "@/lib/types";
+import { cn, formatRuntime } from "@/lib/utils";
 
 const CATEGORIES = [
   "All",
@@ -19,6 +21,24 @@ const CATEGORIES = [
   "Agro Processing",
   "Apiculture",
 ];
+
+function toOpportunity(listing: Listing): MobileOpportunity {
+  return {
+    id: listing.id,
+    name: listing.title,
+    category: listing.category,
+    location: listing.location ?? "Nigeria",
+    description: listing.description,
+    image: listing.image_urls?.[0] ?? "/clover-sprout.png",
+    target: Number(listing.amount_requested),
+    raised: Number(listing.amount_raised),
+    ownership: returnLabel(listing),
+    minimum: 1000,
+    duration: `Runs ${formatRuntime(listing.duration_minutes)}`,
+    href: `/listings/${listing.id}`,
+    badge: fundingLabel(listing.funding_model),
+  };
+}
 
 function DemoCard({
   opportunity,
@@ -74,10 +94,23 @@ function OpportunitySection({
   );
 }
 
-export function InvestExplorer() {
+export function InvestExplorer({ listings = [] }: { listings?: Listing[] }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("All");
+  const [type, setType] = useState<TypeFilterValue>("all");
   const { isSaved, toggle } = useWishlist();
+
+  const live = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return applyTypeFilter(listings, type)
+      .filter((listing) => {
+        const matchesCategory = category === "All" || listing.category === category;
+        const matchesQuery =
+          !term || [listing.title, listing.category, listing.location ?? "", listing.description].some((field) => field.toLowerCase().includes(term));
+        return matchesCategory && matchesQuery;
+      })
+      .map(toOpportunity);
+  }, [listings, type, query, category]);
 
   const results = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -100,8 +133,7 @@ export function InvestExplorer() {
 
   return (
     <div className="animate-page pb-28">
-      <header className="flex items-center justify-between gap-3 pt-1">
-        <CloverLogo height={32} />
+      <header className="flex items-center justify-end gap-3">
         <Link
           href="/wishlist"
           aria-label="Wishlist"
@@ -111,13 +143,13 @@ export function InvestExplorer() {
         </Link>
       </header>
 
-      <div className="mt-7">
+      <div className="mt-2">
         <h1 className="text-[28px] font-bold leading-tight tracking-tight text-foreground">Invest</h1>
         <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
           Browse agro projects and find one you believe in.
         </p>
         <span className="mt-3 inline-flex rounded-full bg-mint px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-800">
-          Demo opportunities · illustrative figures
+          Live market · new projects appear every few minutes
         </span>
       </div>
 
@@ -150,7 +182,34 @@ export function InvestExplorer() {
         ))}
       </div>
 
-      {results.length === 0 ? (
+      <TypeFilterChips value={type} onChange={setType} items={listings} className="mt-4" />
+
+      {live.length > 0 ? (
+        <section className="mt-6">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-[17px] font-bold tracking-tight text-foreground">Live opportunities</h2>
+            <span className="text-[11px] text-slate-400">{live.length} open</span>
+          </div>
+          <div className="mt-3 space-y-4">
+            {live.map((opportunity) => (
+              <InvestmentCard
+                key={opportunity.id}
+                opportunity={opportunity}
+                saved={isSaved(opportunity.id)}
+                onToggleWishlist={toggle}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {type !== "all" ? (
+        live.length === 0 ? (
+          <div className="mt-8 rounded-3xl border border-black/5 bg-white/75 p-8 text-center text-xs text-slate-500">
+            No opportunities of this type right now. New ones are listed every few minutes.
+          </div>
+        ) : null
+      ) : results.length === 0 && live.length === 0 ? (
         <div className="mt-10 rounded-3xl border border-black/5 bg-white/75 p-8 text-center shadow-[0_10px_30px_rgba(16,80,48,0.06)]">
           <Search className="mx-auto size-6 text-slate-300" strokeWidth={1.6} />
           <p className="mt-3 text-sm font-semibold text-foreground">No opportunities found</p>
@@ -162,13 +221,14 @@ export function InvestExplorer() {
             onClick={() => {
               setQuery("");
               setCategory("All");
+              setType("all");
             }}
             className="mt-5 rounded-full bg-brand px-5 py-2.5 text-xs font-semibold text-white"
           >
             Clear filters
           </button>
         </div>
-      ) : (
+      ) : results.length === 0 ? null : (
         <>
           <OpportunitySection
             title="Featured Opportunities"

@@ -5,9 +5,11 @@ export type ListingStatus =
   | "pending_review"
   | "active"
   | "funded"
+  | "in_progress"
+  | "matured"
   | "closed"
   | "rejected";
-export type FundingModel = "equity" | "fixed_gain";
+export type FundingModel = "equity" | "fixed_gain" | "shares";
 export type InvestmentStatus = "active" | "completed" | "cancelled";
 export type DisbursementStatus =
   | "pending"
@@ -78,6 +80,16 @@ export interface Listing {
   equity_offered: number | null;
   fixed_gain_rate: number | null;
   duration_months: number;
+  duration_minutes: number;
+  share_price: number;
+  units_sold: number;
+  pool_value: number;
+  dividend_ratio: number;
+  dividends_paid: number;
+  funding_ends_at: string | null;
+  funded_at: string | null;
+  matures_at: string | null;
+  settled_at: string | null;
   target_date: string | null;
   status: ListingStatus;
   rejection_reason: string | null;
@@ -91,7 +103,24 @@ export interface Investment {
   listing_id: string;
   investor_id: string;
   amount: number;
+  units: number;
+  unit_price: number | null;
+  dividends_received: number;
+  settled_amount: number | null;
   status: InvestmentStatus;
+  created_at: string;
+}
+
+export type PoolEventKind = "raise" | "profit" | "dividend" | "disbursement" | "settlement" | "refund";
+
+export interface PoolEvent {
+  id: string;
+  listing_id: string;
+  kind: PoolEventKind;
+  amount: number;
+  pool_value_after: number;
+  nav_after: number;
+  note: string | null;
   created_at: string;
 }
 
@@ -221,7 +250,12 @@ export interface Database {
       };
       listings: {
         Row: Listing;
-        Insert: Omit<Listing, "id" | "created_at" | "updated_at" | "amount_raised" | "status" | "rejection_reason" | "image_urls"> & {
+        Insert: Omit<
+          Listing,
+          | "id" | "created_at" | "updated_at" | "amount_raised" | "status" | "rejection_reason" | "image_urls"
+          | "duration_minutes" | "share_price" | "units_sold" | "pool_value" | "dividend_ratio"
+          | "dividends_paid" | "funding_ends_at" | "funded_at" | "matures_at" | "settled_at"
+        > & Partial<Pick<Listing, "duration_minutes" | "share_price">> & {
           id?: string;
           amount_raised?: number;
           status?: ListingStatus;
@@ -235,7 +269,7 @@ export interface Database {
       };
       investments: {
         Row: Investment;
-        Insert: Omit<Investment, "id" | "created_at" | "status"> & {
+        Insert: Omit<Investment, "id" | "created_at" | "status" | "units" | "unit_price" | "dividends_received" | "settled_amount"> & {
           id?: string;
           status?: InvestmentStatus;
           created_at?: string;

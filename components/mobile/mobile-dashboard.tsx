@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, ChevronRight, Sprout, TrendingUp, UserRound, Wallet, UserPlus } from "lucide-react";
+import * as React from "react";
+import { BarChart3, ChevronRight, Sprout, Users, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { AccountBalanceCard } from "@/components/mobile/account-balance-card";
-import { CloverLogo } from "@/components/mobile/clover-logo";
 import { InvestmentProgressBar } from "@/components/mobile/investment-progress-bar";
 import { MOCK_OPPORTUNITIES } from "@/lib/mock/opportunities";
 import { formatCurrency, percent } from "@/lib/utils";
@@ -34,10 +34,16 @@ export type DashboardOpportunity = {
 
 const shortcuts: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/invest", label: "Farm Projects", icon: Sprout },
-  { href: "/profile", label: "Invite Friends", icon: UserPlus },
-  { href: "/investments", label: "My Investments", icon: TrendingUp },
-  { href: "/portfolio", label: "Portfolio", icon: Wallet },
+  { href: "/profile", label: "Invite Friends", icon: Users },
+  { href: "/investments", label: "My Investments", icon: BarChart3 },
+  { href: "/wallet", label: "Wallet", icon: Wallet },
 ];
+
+function greetingForHour(hour: number) {
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
 
 function SectionHeading({ title, href }: { title: string; href: string }) {
   return (
@@ -62,6 +68,11 @@ export function MobileDashboard({
   opportunities?: DashboardOpportunity[];
 }) {
   const router = useRouter();
+  // Resolved after mount so the server and browser agree on the first render.
+  const [greeting, setGreeting] = React.useState("Welcome");
+  React.useEffect(() => {
+    setGreeting(greetingForHour(new Date().getHours()));
+  }, []);
 
   const rows: DashboardInvestment[] =
     investments.length > 0
@@ -79,32 +90,9 @@ export function MobileDashboard({
 
   return (
     <div className="animate-page pb-28">
-      <header className="flex items-center justify-between gap-3 pt-1">
-        <Link href="/" aria-label="Clover home" className="shrink-0">
-          <CloverLogo height={32} />
-        </Link>
-        <div className="flex items-center gap-1">
-          <Link
-            href="/notifications"
-            aria-label="Notifications"
-            className="relative rounded-full p-2 text-foreground transition-colors hover:bg-white/60"
-          >
-            <Bell className="size-5" strokeWidth={1.8} />
-            <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-emerald-500 ring-2 ring-white" />
-          </Link>
-          <Link
-            href="/profile"
-            aria-label="Profile"
-            className="rounded-full p-2 text-foreground transition-colors hover:bg-white/60"
-          >
-            <UserRound className="size-5" strokeWidth={1.8} />
-          </Link>
-        </div>
-      </header>
-
-      <div className="mt-7">
-        <p className="text-xs font-medium tracking-wide text-emerald-700/80">Good morning</p>
-        <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-tight text-foreground">
+      <div>
+        <p className="text-[15px] font-medium text-slate-500">{greeting}</p>
+        <h1 className="mt-0.5 text-[32px] font-bold leading-tight tracking-tight text-foreground">
           {firstName || "there"}
         </h1>
       </div>
@@ -117,20 +105,18 @@ export function MobileDashboard({
         />
       </div>
 
-      <section className="mt-7" aria-label="Quick actions">
-        <div className="grid grid-cols-2 gap-3">
+      <section className="mt-5" aria-label="Quick actions">
+        <div className="grid grid-cols-4 divide-x divide-black/10 rounded-[28px] border border-white/70 bg-white/85 px-1 py-4 shadow-[0_12px_30px_rgba(16,80,48,0.08)]">
           {shortcuts.map(({ href, label, icon: Icon }) => (
             <Link
               key={label}
               href={href}
-              className="flex min-w-0 items-center gap-3 rounded-3xl border border-white/60 bg-mint/70 p-4 shadow-[0_8px_22px_rgba(16,80,48,0.06)] transition-transform active:scale-[0.98]"
+              className="flex min-w-0 flex-col items-center gap-2 px-1 transition-transform active:scale-95"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-white/80 text-brand shadow-sm">
-                <Icon className="size-5" strokeWidth={1.8} />
+              <span className="flex h-14 w-full max-w-[4.5rem] items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+                <Icon className="size-7" strokeWidth={1.9} />
               </span>
-              <span className="min-w-0 text-[13px] font-semibold leading-snug text-brand">
-                {label}
-              </span>
+              <span className="text-center text-[13px] font-medium leading-tight text-foreground">{label}</span>
             </Link>
           ))}
         </div>

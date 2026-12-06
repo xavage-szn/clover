@@ -99,7 +99,7 @@ export function TimeLeft({ deadline, className }: { deadline: string; className?
   React.useEffect(() => {
     const update = () => setLabel(timeRemaining(deadline));
     update();
-    const timer = window.setInterval(update, 30_000);
+    const timer = window.setInterval(update, 1_000);
     return () => window.clearInterval(timer);
   }, [deadline]);
   return (
@@ -116,7 +116,7 @@ export function DisbursementRequestForm({
   defaultAccountNumber = "",
   defaultAccountName = "",
 }: {
-  listings: Pick<Listing, "id" | "title" | "amount_raised">[];
+  listings: (Pick<Listing, "id" | "title" | "amount_raised"> & { pool_value?: number })[];
   defaultBankName?: string | null;
   defaultAccountNumber?: string | null;
   defaultAccountName?: string | null;
@@ -204,7 +204,7 @@ export function DisbursementRequestForm({
           htmlFor="disbursement-listing"
           required
           error={errors.listing_id}
-          hint={selected ? `${formatCurrency(selected.amount_raised)} raised so far` : undefined}
+          hint={selected ? `${formatCurrency(selected.pool_value ?? selected.amount_raised)} in the project pool` : undefined}
         >
           <Select
             id="disbursement-listing"
@@ -338,7 +338,7 @@ export function DisbursementActions({
   React.useEffect(() => {
     const update = () => setClosed(Date.now() >= new Date(votingEndsAt).getTime());
     update();
-    const timer = window.setInterval(update, 30_000);
+    const timer = window.setInterval(update, 1_000);
     return () => window.clearInterval(timer);
   }, [votingEndsAt]);
 
@@ -392,9 +392,12 @@ export function DisbursementActions({
         return;
       }
       toast({
-        title: data === "approved" ? "Proposal approved" : "Proposal rejected",
-        description: "The weighted vote has been counted and investors have been notified.",
-        variant: data === "approved" ? "success" : "info",
+        title: data === "disbursed" || data === "approved" ? "Proposal approved" : "Proposal rejected",
+        description:
+          data === "disbursed" || data === "approved"
+            ? "The funds were credited to the farmer's available balance."
+            : "The vote did not reach more than half of all investors.",
+        variant: data === "disbursed" || data === "approved" ? "success" : "info",
       });
       router.refresh();
     } catch (err) {
@@ -411,7 +414,8 @@ export function DisbursementActions({
   if (status !== "pending") {
     return (
       <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-        Voting is closed. This proposal is <span className="font-medium text-foreground">{status}</span>.
+        Voting is closed. This proposal was{" "}
+        <span className="font-medium text-foreground">{status === "disbursed" ? "approved and paid out" : status}</span>.
       </div>
     );
   }
@@ -420,7 +424,7 @@ export function DisbursementActions({
     return (
       <div className="space-y-3">
         <p className="text-sm text-muted-foreground">
-          The voting window has ended. Finalise the vote to count investor weights and publish the result.
+          The voting window has ended. Finalise the vote to count the votes and publish the result.
         </p>
         <Button onClick={finalize} disabled={busy === "finalize"} className="w-full">
           {busy === "finalize" ? <Loader2 className="animate-spin" /> : <Check />}
@@ -441,7 +445,7 @@ export function DisbursementActions({
   return (
     <div className="space-y-3">
       <p className="text-sm text-muted-foreground">
-        Your vote is weighted by how much you invested. You can change it until voting closes.
+        Every investor has one vote, whatever the amount invested. You can change it until voting closes.
       </p>
       <div className="grid grid-cols-2 gap-2">
         <Button

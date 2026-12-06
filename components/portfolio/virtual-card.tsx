@@ -3,7 +3,7 @@
 import * as React from "react";
 import { Copy, Eye, EyeOff, Loader2, RotateCw } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 
 type Details = { number: string; cvv: string; expiry: string; last4: string };
 
@@ -23,40 +23,22 @@ function VisaMark({ className }: { className?: string }) {
   );
 }
 
-function ContactlessIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-      <path d="M8.5 8.5a5 5 0 0 1 0 7" />
-      <path d="M12 6a8.5 8.5 0 0 1 0 12" />
-      <path d="M15.5 3.5a12 12 0 0 1 0 17" />
-    </svg>
-  );
-}
-
-function Chip() {
-  return (
-    <svg viewBox="0 0 48 36" className="h-9 w-12" aria-hidden>
-      <defs>
-        <linearGradient id="chip" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f6e3a1" />
-          <stop offset="0.5" stopColor="#e2b94f" />
-          <stop offset="1" stopColor="#b98a2a" />
-        </linearGradient>
-      </defs>
-      <rect x="1" y="1" width="46" height="34" rx="6" fill="url(#chip)" stroke="#8a6518" strokeOpacity="0.5" />
-      <g stroke="#8a6518" strokeOpacity="0.55" strokeWidth="1" fill="none">
-        <path d="M1 12h14M1 24h14M33 12h14M33 24h14M15 1v34M33 1v34" />
-        <rect x="15" y="9" width="18" height="18" rx="4" />
-      </g>
-    </svg>
-  );
-}
-
 /**
- * A virtual debit card that flips over like a real one. The front shows the holder, a masked
- * number and expiry. Full number and CVV are fetched only when the owner asks to see them.
+ * A virtual debit card that flips over like a real one. The front shows the balance, a masked
+ * number and expiry. Flip, show/hide and copy are icon buttons on the card itself. Full number
+ * and CVV are fetched only when the owner asks to see them.
  */
-export function VirtualCard({ holder, last4, expiry }: { holder: string; last4: string; expiry: string }) {
+export function VirtualCard({
+  holder,
+  last4,
+  expiry,
+  balance,
+}: {
+  holder: string;
+  last4: string;
+  expiry: string;
+  balance: number;
+}) {
   const { toast } = useToast();
   const [flipped, setFlipped] = React.useState(false);
   const [revealed, setRevealed] = React.useState(false);
@@ -114,7 +96,7 @@ export function VirtualCard({ holder, last4, expiry }: { holder: string; last4: 
 
   return (
     <div>
-      <div className="mx-auto w-full max-w-[26rem] [perspective:1400px]">
+      <div className="relative mx-auto w-full max-w-[26rem] [perspective:1400px]">
         <div
           className={cn(
             "relative aspect-[1.586/1] w-full transition-transform duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] [transform-style:preserve-3d] motion-reduce:duration-150",
@@ -137,14 +119,15 @@ export function VirtualCard({ holder, last4, expiry }: { holder: string; last4: 
               <div className="flex items-start justify-between">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/clover.png" alt="Clover" className="h-6 w-auto brightness-0 invert" />
-                <div className="flex items-center gap-2 text-white/85">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.25em]">Debit</span>
-                  <ContactlessIcon className="size-6" />
-                </div>
               </div>
 
               <div className="space-y-3">
-                <Chip />
+                <div>
+                  <p className="text-[9px] uppercase tracking-[0.2em] text-white/60">Balance</p>
+                  <p className="font-display mt-0.5 text-[1.7rem] font-bold leading-none tabular-nums tracking-tight sm:text-[2rem]">
+                    {formatCurrency(balance)}
+                  </p>
+                </div>
                 <p className="font-mono text-[1.12rem] tracking-[0.14em] sm:text-[1.3rem]" aria-label="Card number">
                   {shownNumber}
                 </p>
@@ -194,30 +177,27 @@ export function VirtualCard({ holder, last4, expiry }: { holder: string; last4: 
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Card interactions */}
-      <div className="mx-auto mt-6 grid max-w-[26rem] grid-cols-3 divide-x divide-black/10 border-y border-black/10">
-        {actions.map((action) => {
-          const Icon = action.icon;
-          const busy = loading && action.label !== "Flip card";
-          return (
-            <button
-              key={action.label}
-              type="button"
-              onClick={action.onClick}
-              disabled={busy}
-              className="group flex flex-col items-center gap-2 py-4 text-xs font-medium transition-colors hover:bg-white/30 disabled:opacity-60"
-            >
-              {busy ? (
-                <Loader2 className="size-5 animate-spin" />
-              ) : (
-                <Icon className="size-5 text-emerald-700 transition-transform duration-300 group-hover:scale-110" />
-              )}
-              {action.label}
-            </button>
-          );
-        })}
+        {/* Icon controls live on the card itself and stay put while it flips */}
+        <div className="absolute right-3 top-3 z-10 flex items-center gap-1.5 sm:right-4 sm:top-4">
+          {actions.map((action) => {
+            const Icon = action.icon;
+            const busy = loading && action.label !== "Flip card";
+            return (
+              <button
+                key={action.label}
+                type="button"
+                onClick={action.onClick}
+                disabled={busy}
+                aria-label={action.label}
+                title={action.label}
+                className="flex size-9 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-60"
+              >
+                {busy ? <Loader2 className="size-4 animate-spin" /> : <Icon className="size-4" />}
+              </button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

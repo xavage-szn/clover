@@ -1,9 +1,18 @@
 import type { Metadata, Viewport } from "next";
+import { Comfortaa } from "next/font/google";
 import "@/app/globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { ShaderBackground } from "@/components/ui/light-amber-aurora-shader-background";
 import { PageTransition } from "@/components/layout/page-transition";
 import { RouteLoaderProvider } from "@/components/layout/route-loader";
+
+// Self-hosted at build time, so the font loads reliably on every deployment.
+const comfortaa = Comfortaa({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  variable: "--font-comfortaa",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: {
@@ -29,7 +38,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={comfortaa.variable}>
       <body>
         <ShaderBackground className="z-0" />
         <div className="relative z-10">

@@ -46,20 +46,21 @@ type InvestorRow = {
 };
 
 export default async function ListingDetailPage({ params }: { params: { id: string } }) {
-  const demo = getDemoListing(params.id);
   const supabase = createClient();
-  let listing: ListingWithFarmer | null = demo;
+  const { data } = await supabase
+    .from("listings")
+    .select("*, profiles(id, full_name, avatar_url, city, state)")
+    .eq("id", params.id)
+    .maybeSingle();
+
+  let listing = data as unknown as ListingWithFarmer | null;
   let investors: InvestorRow[] = [];
+  // Demo opportunities that are not in the database yet still open as display-only pages.
+  const demo = listing ? null : getDemoListing(params.id);
+  if (!listing) listing = demo;
+  if (!listing) notFound();
 
-  if (!demo) {
-    const { data } = await supabase
-      .from("listings")
-      .select("*, profiles(id, full_name, avatar_url, city, state)")
-      .eq("id", params.id)
-      .maybeSingle();
-    listing = data as unknown as ListingWithFarmer | null;
-    if (!listing) notFound();
-
+  if (data) {
     const { data: investmentsData } = await supabase
       .from("investments")
       .select("id, investor_id, amount, created_at, profiles(id, full_name)")
@@ -67,7 +68,6 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
       .order("created_at", { ascending: false });
     investors = (investmentsData ?? []) as unknown as InvestorRow[];
   }
-  if (!listing) notFound();
 
   const user = await getSessionUser();
   const progress = percent(listing.amount_raised, listing.amount_requested);

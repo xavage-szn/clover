@@ -1,4 +1,5 @@
 import type { MobileOpportunity } from "@/components/mobile/investment-card";
+import { demoUuid } from "@/lib/mock/demo-ids";
 
 /**
  * Demo-only opportunities. These are illustrative placeholders and are not
@@ -7,7 +8,7 @@ import type { MobileOpportunity } from "@/components/mobile/investment-card";
  */
 export const MOCK_OPPORTUNITIES: MobileOpportunity[] = [
   {
-    id: "demo-maize-cooperative",
+    id: demoUuid("invest-demo-maize-cooperative"),
     name: "Maize Farm Cooperative",
     category: "Crop Farming",
     location: "Oyo State, Nigeria",
@@ -21,7 +22,7 @@ export const MOCK_OPPORTUNITIES: MobileOpportunity[] = [
     status: "Running",
   },
   {
-    id: "demo-tomato-round",
+    id: demoUuid("invest-demo-tomato-round"),
     name: "Tomato Farming Round",
     category: "Horticulture",
     location: "Kano State, Nigeria",
@@ -35,7 +36,7 @@ export const MOCK_OPPORTUNITIES: MobileOpportunity[] = [
     status: "Open",
   },
   {
-    id: "demo-poultry",
+    id: demoUuid("invest-demo-poultry"),
     name: "Ibadan Poultry Farms",
     category: "Poultry",
     location: "Oyo State, Nigeria",
@@ -49,7 +50,7 @@ export const MOCK_OPPORTUNITIES: MobileOpportunity[] = [
     status: "Running",
   },
   {
-    id: "demo-aquaculture",
+    id: demoUuid("invest-demo-aquaculture"),
     name: "Lagos Aquaculture Hub",
     category: "Aquaculture",
     location: "Lagos State, Nigeria",
@@ -63,7 +64,7 @@ export const MOCK_OPPORTUNITIES: MobileOpportunity[] = [
     status: "Open",
   },
   {
-    id: "demo-cassava",
+    id: demoUuid("invest-demo-cassava"),
     name: "Benue Cassava Processors",
     category: "Agro Processing",
     location: "Benue State, Nigeria",
@@ -77,7 +78,7 @@ export const MOCK_OPPORTUNITIES: MobileOpportunity[] = [
     status: "Running",
   },
   {
-    id: "demo-honey",
+    id: demoUuid("invest-demo-honey"),
     name: "Plateau Honey Collective",
     category: "Apiculture",
     location: "Plateau State, Nigeria",

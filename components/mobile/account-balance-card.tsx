@@ -21,7 +21,7 @@ export function AccountBalanceCard({
           <MoreHorizontal className="size-5" />
         </button>
       </div>
-      <p className="mt-3 text-[34px] font-bold leading-none tracking-tight">{formatCurrency(balance)}</p>
+      <p className="font-display mt-3 text-[34px] font-bold leading-none tracking-tight">{formatCurrency(balance)}</p>
       <div className="mt-6 flex gap-3">
         <button
           type="button"

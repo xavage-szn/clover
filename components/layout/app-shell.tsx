@@ -234,7 +234,7 @@ export function AppShell({
               className="flex items-center gap-2 rounded-full border border-black bg-white/40 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black hover:text-white"
             >
               <Wallet className="size-3.5" />
-              <span className="hidden tabular-nums sm:inline">{formatCurrency(balance)}</span>
+              <span className="font-display hidden tabular-nums sm:inline">{formatCurrency(balance)}</span>
               <Plus className="size-4" />
               <span className="sr-only">Deposit funds</span>
             </Link>

@@ -1,4 +1,5 @@
 import type { FundingModel, ListingWithFarmer } from "@/lib/types";
+import { demoUuid } from "@/lib/mock/demo-ids";
 
 /**
  * Demo-only stubs that fill the Explore page. They are illustrative placeholders,
@@ -68,10 +69,10 @@ const SEEDS: Seed[] = [
 function buildListing(seed: Seed, index: number): ListingWithFarmer {
   const amountRaised = Math.round((seed.target * seed.progress) / 100 / 1000) * 1000;
   const createdAt = new Date(Date.UTC(2026, 10, 30) - index * 28 * 3600 * 1000).toISOString();
-  const id = `${DEMO_LISTING_PREFIX}${index + 1}`;
+  const id = demoUuid(`${DEMO_LISTING_PREFIX}${index + 1}`);
   return {
     id,
-    farmer_id: `demo-farmer-${index + 1}`,
+    farmer_id: demoUuid(`demo-farmer-${index + 1}`),
     title: seed.title,
     description: seed.blurb,
     category: seed.category,
@@ -89,7 +90,7 @@ function buildListing(seed: Seed, index: number): ListingWithFarmer {
     created_at: createdAt,
     updated_at: createdAt,
     profiles: {
-      id: `demo-farmer-${index + 1}`,
+      id: demoUuid(`demo-farmer-${index + 1}`),
       full_name: seed.farmer,
       avatar_url: null,
       city: seed.city,
@@ -100,8 +101,10 @@ function buildListing(seed: Seed, index: number): ListingWithFarmer {
 
 export const DEMO_LISTINGS: ListingWithFarmer[] = SEEDS.map(buildListing);
 
+const DEMO_IDS = new Set(DEMO_LISTINGS.map((listing) => listing.id));
+
 export function isDemoListingId(id: string) {
-  return id.startsWith(DEMO_LISTING_PREFIX);
+  return DEMO_IDS.has(id);
 }
 
 export function getDemoListing(id: string) {

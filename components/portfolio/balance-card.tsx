@@ -34,7 +34,7 @@ export function BalanceCard({
     <section aria-label="Balance" className="mx-auto w-full max-w-xl">
       <div className="mb-6 text-center">
         <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">Total balance</p>
-        <p className="mt-1 text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl">{formatCurrency(total)}</p>
+        <p className="font-display mt-1 text-4xl font-semibold tabular-nums tracking-tight sm:text-5xl">{formatCurrency(total)}</p>
       </div>
 
       <VirtualCard holder={holder} last4={cardTail} expiry={expiry} />

@@ -20,8 +20,10 @@ export default async function ListingsPage() {
     .order("created_at", { ascending: false });
 
   const live = error ? [] : ((data ?? []) as unknown as ListingWithFarmer[]);
-  // Real opportunities first, then illustrative stubs so the marketplace is never empty.
-  const listings = [...live, ...DEMO_LISTINGS];
+  // Real opportunities first. Demo opportunities that are not stored in the database yet are
+  // added as display-only stubs so the marketplace is never empty.
+  const liveIds = new Set(live.map((listing) => listing.id));
+  const listings = [...live, ...DEMO_LISTINGS.filter((listing) => !liveIds.has(listing.id))];
 
   return <ListingsBrowser listings={listings} />;
 }

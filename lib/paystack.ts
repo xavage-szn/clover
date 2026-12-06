@@ -5,12 +5,20 @@ import { getEnv } from "@/lib/env";
 const PAYSTACK_API = "https://api.paystack.co";
 
 /**
+ * The secret key exactly as Paystack expects it. Keys pasted into hosting dashboards often pick up
+ * a stray space, line break or quote, which Paystack rejects with "Format is Authorization: Bearer".
+ */
+export function getPaystackSecret() {
+  return getEnv("PAYSTACK_SECRET_KEY").replace(/[\s"']+/g, "");
+}
+
+/**
  * Thin, server-only wrapper around the Paystack REST API. Secrets are read
  * lazily so importing this module never requires a populated .env file.
  */
 export async function paystackFetch<T = any>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
-  headers.set("Authorization", `Bearer ${getEnv("PAYSTACK_SECRET_KEY")}`);
+  headers.set("Authorization", `Bearer ${getPaystackSecret()}`);
   headers.set("Content-Type", "application/json");
 
   const response = await fetch(
@@ -148,7 +156,7 @@ export async function initiateTransfer({
 export function verifyWebhookSignature(rawBody: string, signature: string | null): boolean {
   if (!signature) return false;
 
-  const expected = createHmac("sha512", getEnv("PAYSTACK_SECRET_KEY"))
+  const expected = createHmac("sha512", getPaystackSecret())
     .update(rawBody, "utf8")
     .digest("hex");
 

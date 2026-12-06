@@ -230,7 +230,7 @@ export function AppShell({
               <Link href="/portfolio">Portfolio</Link>
             </Button>
             <Link
-              href="/portfolio?deposit=open"
+              href="/portfolio/deposit"
               className="flex items-center gap-2 rounded-full border border-black bg-white/40 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black hover:text-white"
             >
               <Wallet className="size-3.5" />

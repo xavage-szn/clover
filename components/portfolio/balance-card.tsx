@@ -1,5 +1,6 @@
 import { Landmark, Lock, TrendingUp, Wallet } from "lucide-react";
-import { DepositDialog } from "@/app/(app)/wallet/deposit-dialog";
+import Link from "next/link";
+import { Plus } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
 /** Debit-card style summary of the user's total balance, with the money split listed beneath. */
@@ -11,7 +12,6 @@ export function BalanceCard({
   invested,
   escrow,
   investedLabel,
-  autoOpenDeposit,
 }: {
   holder: string;
   cardTail: string;
@@ -20,7 +20,6 @@ export function BalanceCard({
   invested: number;
   escrow: number;
   investedLabel: string;
-  autoOpenDeposit: boolean;
 }) {
   const rows = [
     { label: "Available to withdraw", value: available, icon: Wallet, tone: "text-emerald-700 bg-emerald-500/10" },
@@ -84,7 +83,15 @@ export function BalanceCard({
       </ul>
 
       <div className="mt-5 flex justify-center">
-        <DepositDialog autoOpen={autoOpenDeposit} />
+        <Link
+          href="/portfolio/deposit"
+          className="group inline-flex items-center gap-3 text-sm font-semibold"
+        >
+          <span className="flex size-10 items-center justify-center rounded-full border border-black/80 transition-all duration-300 group-hover:rotate-90 group-hover:bg-black group-hover:text-white">
+            <Plus className="size-4" />
+          </span>
+          Add money
+        </Link>
       </div>
     </section>
   );

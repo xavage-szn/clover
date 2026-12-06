@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   ArrowDownLeft,
@@ -13,7 +14,6 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { BalanceCard } from "@/components/portfolio/balance-card";
@@ -47,6 +47,9 @@ export default async function PortfolioPage({
 }) {
   const profile = await getProfile();
   if (!profile) return null;
+
+  const openDeposit = Array.isArray(searchParams?.deposit) ? searchParams?.deposit[0] : searchParams?.deposit;
+  if (openDeposit === "open") redirect("/portfolio/deposit");
 
   if (profile.role === "admin") {
     return (
@@ -150,7 +153,7 @@ export default async function PortfolioPage({
       </div>
 
       {depositStatus === "success" ? (
-        <div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-sm text-emerald-800">
+        <div role="status" className="flex items-start gap-3 border-l-2 border-emerald-500 py-1 pl-4 text-sm text-emerald-800">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
           <div>
             <p className="font-medium">Deposit successful</p>
@@ -159,7 +162,7 @@ export default async function PortfolioPage({
         </div>
       ) : null}
       {depositStatus === "failed" ? (
-        <div role="alert" className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50/90 p-4 text-sm text-red-800">
+        <div role="alert" className="flex items-start gap-3 border-l-2 border-red-500 py-1 pl-4 text-sm text-red-800">
           <XCircle className="mt-0.5 size-5 shrink-0 text-red-600" />
           <div>
             <p className="font-medium">Deposit could not be confirmed</p>
@@ -178,7 +181,6 @@ export default async function PortfolioPage({
         invested={isFarmer ? raisedTotal : activeInvestedTotal}
         investedLabel={isFarmer ? "Raised across your opportunities" : "Invested"}
         escrow={escrow}
-        autoOpenDeposit={depositStatus === "open"}
       />
 
       <section aria-label="Analytics" className="border-t border-black/10 pt-8">
@@ -195,44 +197,49 @@ export default async function PortfolioPage({
         />
       </section>
 
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0">
+      <section aria-label={isFarmer ? "Listings" : "Investments"} className="border-t border-black/10 pt-8">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <CardTitle>{isFarmer ? "Listings and investors" : "Funded opportunities"}</CardTitle>
-            <CardDescription>
+            <h2 className="text-lg font-semibold tracking-tight">
+              {isFarmer ? "Listings and investors" : "Funded opportunities"}
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
               {isFarmer
                 ? "Open a listing to see each investor and their amount."
                 : "Open an opportunity to review the terms you agreed."}
-            </CardDescription>
+            </p>
           </div>
-          <Button asChild variant="outline" size="sm">
-            <Link href={isFarmer ? "/listings/new" : "/listings"}>
-              {isFarmer ? "New opportunity" : "Find opportunities"}
-            </Link>
-          </Button>
-        </CardHeader>
-        <CardContent>
-          {(isFarmer ? listings : investments).length === 0 ? (
-            <EmptyState
-              icon={isFarmer ? Sprout : TrendingUp}
-              title={isFarmer ? "No opportunities yet" : "No investments yet"}
-              description={
-                isFarmer
-                  ? "Post your first opportunity to start receiving offers."
-                  : "Browse the home page and send an offer with your own terms."
-              }
-            />
-          ) : (
-            <div className="space-y-3">
-              {isFarmer
-                ? listings.map((listing) => (
+          <Link
+            href={isFarmer ? "/listings/new" : "/listings"}
+            className="group inline-flex items-center gap-2 text-sm font-semibold"
+          >
+            {isFarmer ? "New opportunity" : "Find opportunities"}
+            <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </Link>
+        </div>
+
+        {(isFarmer ? listings : investments).length === 0 ? (
+          <EmptyState
+            icon={isFarmer ? Sprout : TrendingUp}
+            title={isFarmer ? "No opportunities yet" : "No investments yet"}
+            description={
+              isFarmer
+                ? "Post your first opportunity to start receiving offers."
+                : "Browse Explore and send an offer with your own terms."
+            }
+            className="mt-4"
+          />
+        ) : (
+          <ul className="mt-5 divide-y divide-black/10 border-y border-black/10">
+            {isFarmer
+              ? listings.map((listing) => (
+                  <li key={listing.id}>
                     <Link
-                      key={listing.id}
                       href={`/listings/${listing.id}`}
-                      className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-white/70 p-4 transition-colors hover:bg-white"
+                      className="group flex flex-wrap items-center justify-between gap-4 py-5 transition-colors hover:bg-white/30"
                     >
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">{listing.title}</p>
+                        <p className="truncate font-medium group-hover:underline">{listing.title}</p>
                         <p className="mt-1 text-xs text-muted-foreground">
                           {formatCurrency(listing.amount_raised)} of {formatCurrency(listing.amount_requested)} raised · {formatDate(listing.created_at)}
                         </p>
@@ -246,17 +253,18 @@ export default async function PortfolioPage({
                         <ArrowUpRight className="size-4 text-muted-foreground" />
                       </div>
                     </Link>
-                  ))
-                : investments.map((investment) => {
-                    const listing = listingMap.get(investment.listing_id);
-                    return (
+                  </li>
+                ))
+              : investments.map((investment) => {
+                  const listing = listingMap.get(investment.listing_id);
+                  return (
+                    <li key={investment.id}>
                       <Link
-                        key={investment.id}
                         href={`/listings/${investment.listing_id}`}
-                        className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-white/70 p-4 transition-colors hover:bg-white"
+                        className="group flex flex-wrap items-center justify-between gap-4 py-5 transition-colors hover:bg-white/30"
                       >
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium">{listing?.title ?? "Opportunity"}</p>
+                          <p className="truncate font-medium group-hover:underline">{listing?.title ?? "Opportunity"}</p>
                           <p className="mt-1 text-xs text-muted-foreground">
                             {formatCurrency(investment.amount)} invested on {formatDate(investment.created_at)}
                           </p>
@@ -273,37 +281,34 @@ export default async function PortfolioPage({
                           <ArrowUpRight className="size-4 text-muted-foreground" />
                         </div>
                       </Link>
-                    );
-                  })}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                    </li>
+                  );
+                })}
+          </ul>
+        )}
+      </section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Handshake className="size-4" /> Offers
-          </CardTitle>
-          <CardDescription>
-            {isFarmer
-              ? "Investors can change your terms. Accept, adjust or reject each offer."
-              : "Your offers and the farmer's responses."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {offers.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No offers yet.</p>
-          ) : (
-            <div className="space-y-3">
-              {offers.map((offer) => (
+      <section aria-label="Offers" className="border-t border-black/10 pt-8">
+        <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
+          <Handshake className="size-4" /> Offers
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {isFarmer
+            ? "Investors can change your terms. Accept, adjust or reject each offer."
+            : "Your offers and the farmer's responses."}
+        </p>
+        {offers.length === 0 ? (
+          <p className="mt-4 text-sm text-muted-foreground">No offers yet.</p>
+        ) : (
+          <ul className="mt-5 divide-y divide-black/10 border-y border-black/10">
+            {offers.map((offer) => (
+              <li key={offer.id}>
                 <Link
-                  key={offer.id}
                   href={`/offers/${offer.id}`}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-white/70 p-4 transition-colors hover:bg-white"
+                  className="group flex flex-wrap items-center justify-between gap-3 py-5 transition-colors hover:bg-white/30"
                 >
                   <div>
-                    <p className="font-medium">{formatCurrency(offer.amount)}</p>
+                    <p className="font-medium tabular-nums">{formatCurrency(offer.amount)}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {listingMap.get(offer.listing_id)?.title ?? "Opportunity"} · {formatDate(offer.updated_at)}
                     </p>
@@ -313,11 +318,12 @@ export default async function PortfolioPage({
                     <ArrowUpRight className="size-4 text-muted-foreground" />
                   </div>
                 </Link>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section aria-label="Transactions" className="border-t border-black/10 pt-8">
         <h2 className="text-lg font-semibold tracking-tight">Recent transactions</h2>
         {transactions.length === 0 ? (

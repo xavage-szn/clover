@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
-import { decide, isBotEmail, moodFromId } from "@/lib/bots";
+import { decide, isBotEmail, moodFromId, readMessage } from "@/lib/bots";
 import { getEnv } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -14,6 +14,22 @@ export function botPassword(email: string) {
 }
 
 const inFlight = new Set<string>();
+
+/** A short, friendly answer to a plain chat message. It never changes the terms. */
+function chatReply(message: string, investorName: string, title: string) {
+  const signals = readMessage(message);
+  const first = investorName.split(" ")[0] || "there";
+  const lines: string[] = [];
+  if (signals.rude) return `I would like to keep this respectful, ${first}. Happy to keep talking about "${title}" when you are.`;
+  lines.push(signals.greeting ? `Hello ${first}, good to hear from you.` : `Thanks ${first}.`);
+  if (signals.thanks) lines.push("You are very welcome.");
+  if (signals.question)
+    lines.push(`Happy to explain. "${title}" is run day to day by me, and every naira you put in is only released after investors vote on how it is used.`);
+  if (signals.haggle) lines.push("If you would like different terms, use Adjust terms and I will look at it properly.");
+  if (signals.urgent) lines.push("I will keep an eye on this conversation so we can move quickly.");
+  if (lines.length < 2) lines.push("If the terms look right to you, accepting them is the quickest way forward. I am here if you need anything else.");
+  return lines.join(" ");
+}
 
 export type BotReplyResult = { replied: boolean; reason?: string };
 
@@ -48,6 +64,22 @@ export async function runBotReply(offerId: string): Promise<BotReplyResult> {
     ]);
     if (!farmer || !isBotEmail(farmer.email)) return { replied: false, reason: "not a bot farmer" };
     if (!listing) return { replied: false, reason: "listing not found" };
+
+    // The farmer's own terms are still the latest proposal, so this is just chat. Reply in words.
+    if (offer.updated_by !== offer.investor_id) {
+      const reply = chatReply(last.body, investor?.full_name ?? "there", listing.title);
+      await admin
+        .from("offer_messages")
+        .insert({ offer_id: offerId, sender_id: offer.farmer_id, body: reply, offer_snapshot: {} });
+      await admin.from("offers").update({ latest_message: reply }).eq("id", offerId);
+      await admin.from("notifications").insert({
+        user_id: offer.investor_id,
+        title: "New message",
+        body: reply.slice(0, 120),
+        href: `/messages/${offerId}`,
+      });
+      return { replied: true };
+    }
 
     const decision = decide({
       listing: {

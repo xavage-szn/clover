@@ -21,6 +21,7 @@ import {
   Landmark,
   Bell,
   UserRound,
+  MessageSquare,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "@/components/ui/avatar";
@@ -44,6 +45,7 @@ const farmerNav: NavItem[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/portfolio", label: "Portfolio", icon: BriefcaseBusiness },
   { href: "/offers", label: "Offers", icon: Landmark },
+  { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/my-listings", label: "My opportunities", icon: Sprout },
   { href: "/disbursements", label: "Funding requests", icon: Vote },
   { href: "/listings", label: "Explore", icon: Search },
@@ -55,6 +57,7 @@ const investorNav: NavItem[] = [
   { href: "/listings", label: "Opportunities", icon: Search },
   { href: "/portfolio", label: "Portfolio", icon: BriefcaseBusiness },
   { href: "/offers", label: "Offers", icon: Landmark },
+  { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/investments", label: "My investments", icon: TrendingUp },
   { href: "/disbursements", label: "Voting", icon: Vote },
   { href: "/disputes", label: "Disputes", icon: Scale },

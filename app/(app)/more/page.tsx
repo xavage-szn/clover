@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   Handshake,
+  MessageSquare,
   Heart,
   LifeBuoy,
   Scale,
@@ -26,6 +27,7 @@ export default async function MorePage() {
 
   const items: Item[] = [
     { href: "/profile", label: "Profile", icon: UserRound },
+    { href: "/messages", label: "Messages", icon: MessageSquare },
     { href: "/offers", label: "Offers", icon: Handshake },
     isFarmer
       ? { href: "/my-listings", label: "My opportunities", icon: Sprout }

@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/admin/guard";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -35,6 +36,7 @@ function destinationLabel(request: { bank_account_name: string; bank_name: strin
 }
 
 export default async function AdminOverviewPage() {
+  await requireAdminPage();
   const admin = createAdminClient() as unknown as SupabaseClient;
 
   const [usersResult, activeListingsResult, investmentsResult, openDisputesResult] = await Promise.all([

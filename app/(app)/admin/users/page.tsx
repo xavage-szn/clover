@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/admin/guard";
 import { ShieldCheck, UsersRound } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -109,6 +110,7 @@ function UsersTable({ profiles }: { profiles: Profile[] }) {
 }
 
 export default async function AdminUsersPage() {
+  await requireAdminPage();
   const admin = createAdminClient() as unknown as SupabaseClient;
   const { data } = await admin.from("profiles").select("*").order("created_at", { ascending: false });
   const profiles = data ?? [];

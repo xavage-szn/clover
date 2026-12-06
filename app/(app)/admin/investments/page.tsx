@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/admin/guard";
 import { CircleDollarSign, TrendingUp } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +20,7 @@ import type { Investment, Listing, Profile } from "@/lib/types";
 export const dynamic = "force-dynamic";
 
 export default async function AdminInvestmentsPage() {
+  await requireAdminPage();
   const admin = createAdminClient() as unknown as SupabaseClient;
   const { data } = await admin
     .from("investments")

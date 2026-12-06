@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/admin/guard";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Bot, Gauge, Timer } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 export const dynamic = "force-dynamic";
 
 export default async function AdminSimulationPage() {
+  await requireAdminPage();
   const admin = createAdminClient() as unknown as SupabaseClient;
   const [settings, stateResult, logResult, botsResult] = await Promise.all([
     loadPlatformSettings(admin),

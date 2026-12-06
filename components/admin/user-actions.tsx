@@ -41,7 +41,7 @@ export function AddUserButton() {
   const [open, setOpen] = React.useState(false);
   const [busy, setBusy] = React.useState(false);
   const [error, setError] = React.useState("");
-  const [form, setForm] = React.useState({ full_name: "", email: "", password: "", role: "investor" as "farmer" | "investor" | "admin" });
+  const [form, setForm] = React.useState({ full_name: "", email: "", password: "", role: "investor" as "farmer" | "investor" });
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -86,11 +86,10 @@ export function AddUserButton() {
           <FormField label="Temporary password" htmlFor="new-user-password" required hint="At least 8 characters. Share it with them securely.">
             <Input id="new-user-password" type="password" autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} />
           </FormField>
-          <FormField label="Role" htmlFor="new-user-role" required>
+          <FormField label="Role" htmlFor="new-user-role" required hint="Admin accounts are set up in Supabase only.">
             <Select id="new-user-role" value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value as typeof form.role })}>
               <option value="investor">Investor</option>
               <option value="farmer">Farmer</option>
-              <option value="admin">Admin</option>
             </Select>
           </FormField>
           {error ? <p className="text-sm font-medium text-destructive" role="alert">{error}</p> : null}

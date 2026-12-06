@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/admin/guard";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { BarChart3, CircleDollarSign, Coins, Scale, Sprout, Star, UsersRound, Vote } from "lucide-react";
@@ -38,6 +39,7 @@ function bucketLabel(start: number, size: number, index: number, key: RangeKey) 
 }
 
 export default async function AdminAnalyticsPage({ searchParams }: { searchParams?: { range?: string } }) {
+  await requireAdminPage();
   const key = (searchParams?.range && searchParams.range in RANGES ? searchParams.range : "24h") as RangeKey;
   const range = RANGES[key];
   const now = Date.now();

@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/admin/guard";
 import { Scale } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +20,7 @@ import { DisputeResolveButton } from "../../disbursements/disbursement-actions";
 export const dynamic = "force-dynamic";
 
 export default async function AdminDisputesPage() {
+  await requireAdminPage();
   const admin = createAdminClient() as unknown as SupabaseClient;
   const { data } = await admin.from("disputes").select("*").order("created_at", { ascending: false });
   const disputes = data ?? [];

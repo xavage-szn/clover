@@ -341,7 +341,7 @@ export default async function PortfolioPage({
             {offers.map((offer) => (
               <li key={offer.id}>
                 <Link
-                  href={`/offers/${offer.id}`}
+                  href={`/messages/${offer.id}`}
                   className="group flex flex-wrap items-center justify-between gap-3 py-5 transition-colors hover:bg-white/30"
                 >
                   <div>

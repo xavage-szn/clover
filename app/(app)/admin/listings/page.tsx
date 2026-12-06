@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/admin/guard";
 import { Sprout } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -124,6 +125,7 @@ function ListingsTable({
 }
 
 export default async function AdminListingsPage() {
+  await requireAdminPage();
   const admin = createAdminClient() as unknown as SupabaseClient;
   const { projects } = await loadRisk(admin);
   const listings = projects.map((project) => project.listing);

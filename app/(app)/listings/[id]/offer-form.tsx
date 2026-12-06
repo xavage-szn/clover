@@ -149,7 +149,7 @@ export function OfferForm({
         description: `${formatCurrency(parsed.data.amount)} is reserved in escrow while ${farmerName} reviews.`,
       });
       requestBotReply(String(data));
-      router.push(`/offers/${String(data)}`);
+      router.push(`/messages/${String(data)}`);
       router.refresh();
     } catch (err) {
       const description = err instanceof Error ? err.message : "Please try again.";

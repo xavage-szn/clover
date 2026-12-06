@@ -45,7 +45,7 @@ function OfferCard({ offer, sent }: { offer: OfferRow; sent: boolean }) {
           <StatusBadge status={offer.status} />
         </div>
         <CardTitle className="mt-3 text-lg leading-snug">
-          <Link href={`/offers/${offer.id}`} className="hover:underline">
+          <Link href={`/messages/${offer.id}`} className="hover:underline">
             {offer.listingTitle}
           </Link>
         </CardTitle>
@@ -59,10 +59,10 @@ function OfferCard({ offer, sent }: { offer: OfferRow; sent: boolean }) {
         <div className="flex items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
           <span>Updated {formatDateTime(offer.updated_at)}</span>
           <Link
-            href={`/offers/${offer.id}`}
+            href={`/messages/${offer.id}`}
             className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
           >
-            Open negotiation <ArrowUpRight className="size-3" />
+            Open conversation <ArrowUpRight className="size-3" />
           </Link>
         </div>
       </CardContent>

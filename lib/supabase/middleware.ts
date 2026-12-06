@@ -4,7 +4,10 @@ import { getEnv } from "@/lib/env";
 import type { Database } from "@/lib/types";
 
 export async function updateSession(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  // Server components read the path from this header, for example to give /admin its own frame.
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", request.nextUrl.pathname);
+  let response = NextResponse.next({ request: { headers: requestHeaders } });
 
   const supabase = createServerClient<Database>(
     getEnv("NEXT_PUBLIC_SUPABASE_URL"),
@@ -16,7 +19,8 @@ export async function updateSession(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          requestHeaders.set("cookie", request.headers.get("cookie") ?? "");
+          response = NextResponse.next({ request: { headers: requestHeaders } });
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, options)
           );
@@ -42,7 +46,7 @@ export async function updateSession(request: NextRequest) {
     "/disbursements",
     "/listings/new",
     "/disputes",
-    "/admin",
+    "/messages",
     "/onboarding",
   ];
 
@@ -53,6 +57,15 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/signin";
     url.searchParams.set("next", path);
+    return NextResponse.redirect(url);
+  }
+
+  // /admin is public: it shows the administrator sign-in. Pages under it need a session, and the
+  // admin layout then checks that the account really is an admin.
+  if (!user && path.startsWith("/admin/")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/admin";
+    url.search = "";
     return NextResponse.redirect(url);
   }
 

@@ -33,3 +33,8 @@ union all
 select 'raises with made-up progress (should be 0)',
        (select count(*)::text from public.listings l
         where l.status = 'active' and l.amount_raised <> coalesce((select sum(i.amount) from public.investments i where i.listing_id = l.id and i.status <> 'cancelled'), 0));
+
+-- Messenger and root admin checks (run after 7-messenger-root-admin.sql)
+select 'function send_offer_message' as check, case when to_regproc('public.send_offer_message') is not null then 'ok' else 'MISSING' end as result
+union all
+select 'trigger profiles_admin_guard', case when exists (select 1 from pg_trigger where tgname = 'profiles_admin_guard') then 'ok' else 'MISSING' end;

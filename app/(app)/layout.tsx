@@ -1,4 +1,6 @@
+import { headers } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { AdminFrame } from "@/components/admin/admin-frame";
 import { createClient, getProfile } from "@/lib/supabase/server";
 import { AppShell } from "@/components/layout/app-shell";
 import { PublicHeader } from "@/components/layout/public-header";
@@ -10,6 +12,14 @@ export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const profile = await getProfile().catch(() => null);
+
+  // The admin console is its own place: it has its own frame and its own sign-in, apart from the investor and farmer app.
+  const path = headers().get("x-pathname") ?? "";
+  if (path === "/admin" || path.startsWith("/admin/")) {
+    if (profile?.role === "admin") return <AdminFrame profile={profile}>{children}</AdminFrame>;
+    return <div className="min-h-dvh bg-transparent">{children}</div>;
+  }
+
   let balance = 0;
   if (profile) {
     const supabase = createClient() as unknown as SupabaseClient;

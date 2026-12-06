@@ -67,7 +67,7 @@ export async function createUserAction(input: {
   email: string;
   password: string;
   full_name: string;
-  role: "farmer" | "investor" | "admin";
+  role: "farmer" | "investor";
 }): Promise<PlatformActionResult> {
   try {
     const { adminId } = await requireAdmin();
@@ -76,7 +76,7 @@ export async function createUserAction(input: {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, message: "Enter a valid email address." };
     if (fullName.length < 3) return { ok: false, message: "Enter the person's full name." };
     if (input.password.length < 8) return { ok: false, message: "The password needs at least 8 characters." };
-    if (!["farmer", "investor", "admin"].includes(input.role)) return { ok: false, message: "Choose a role." };
+    if (!["farmer", "investor"].includes(input.role)) return { ok: false, message: "Choose farmer or investor. Admin accounts are set up in Supabase only." };
 
     const admin = createAdminClient() as unknown as SupabaseClient;
     // A non-null invalid role makes the signup trigger skip its insert; the profile is created below.
@@ -97,7 +97,7 @@ export async function createUserAction(input: {
       role: input.role,
       full_name: fullName,
       email,
-      kyc_status: input.role === "admin" ? "verified" : "not_started",
+      kyc_status: "not_started",
     });
     if (profileError) {
       await admin.auth.admin.deleteUser(userId);
@@ -107,7 +107,7 @@ export async function createUserAction(input: {
 
     await audit(adminId, "user_created", "profile", userId, { role: input.role, email });
     revalidatePath("/admin/users");
-    return { ok: true, message: `${fullName} was added as ${input.role === "admin" ? "an admin" : `a ${input.role}`}.` };
+    return { ok: true, message: `${fullName} was added as a ${input.role}.` };
   } catch (error) {
     return { ok: false, message: plain(error) };
   }

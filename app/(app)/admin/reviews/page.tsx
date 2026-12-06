@@ -1,3 +1,4 @@
+import { requireAdminPage } from "@/lib/admin/guard";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ShieldAlert, Star, Trash2 } from "lucide-react";
@@ -18,6 +19,7 @@ import { removeReviewAction } from "../platform-actions";
 export const dynamic = "force-dynamic";
 
 export default async function AdminReviewsPage() {
+  await requireAdminPage();
   const admin = createAdminClient() as unknown as SupabaseClient;
   const { projects, farmers, reviews } = await loadRisk(admin);
 

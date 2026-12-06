@@ -15,6 +15,12 @@ import { Tabs } from "@/components/ui/tabs";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { Listing, Profile } from "@/lib/types";
+import { Ban } from "lucide-react";
+import { ConfirmAction } from "@/components/admin/confirm-action";
+import { RiskBadge } from "@/components/admin/risk-badge";
+import { loadRisk, type ListingRisk } from "@/lib/admin/risk-data";
+import { fundingLabel } from "@/lib/listing-meta";
+import { closeListingAction } from "../platform-actions";
 import { ListingDecisionButton } from "../../disbursements/disbursement-actions";
 
 export const dynamic = "force-dynamic";
@@ -22,9 +28,11 @@ export const dynamic = "force-dynamic";
 function ListingsTable({
   listings,
   nameById,
+  riskById,
 }: {
   listings: Listing[];
   nameById: Map<string, string>;
+  riskById: Map<string, ListingRisk>;
 }) {
   if (!listings.length) {
     return (
@@ -43,7 +51,8 @@ function ListingsTable({
           <TableHead>Opportunity</TableHead>
           <TableHead>Farmer</TableHead>
           <TableHead>Model</TableHead>
-          <TableHead>Requested</TableHead>
+          <TableHead>Raised</TableHead>
+          <TableHead>Risk</TableHead>
           <TableHead>Status</TableHead>
           <TableHead>Submitted</TableHead>
           <TableHead className="text-right">Decision</TableHead>
@@ -61,17 +70,49 @@ function ListingsTable({
               ) : null}
             </TableCell>
             <TableCell>{nameById.get(listing.farmer_id) ?? "—"}</TableCell>
-            <TableCell className="capitalize">{listing.funding_model.replace("_", " ")}</TableCell>
-            <TableCell>{formatCurrency(listing.amount_requested)}</TableCell>
+            <TableCell>{fundingLabel(listing.funding_model)}</TableCell>
+            <TableCell>
+              <p className="tabular-nums">{formatCurrency(listing.amount_raised, { compact: true })}</p>
+              <p className="text-xs text-muted-foreground tabular-nums">of {formatCurrency(listing.amount_requested, { compact: true })}</p>
+            </TableCell>
+            <TableCell>
+              {riskById.get(listing.id) ? (
+                <div className="space-y-1">
+                  <RiskBadge risk={riskById.get(listing.id)!.risk} />
+                  <p className="text-xs text-muted-foreground">
+                    {riskById.get(listing.id)!.average === null
+                      ? "No reviews"
+                      : `${riskById.get(listing.id)!.average!.toFixed(1)}★ · ${riskById.get(listing.id)!.reviewCount}`}
+                  </p>
+                </div>
+              ) : (
+                "—"
+              )}
+            </TableCell>
             <TableCell><StatusBadge status={listing.status} /></TableCell>
             <TableCell>{formatDate(listing.created_at)}</TableCell>
             <TableCell>
               <div className="flex justify-end gap-2">
-                {listing.status !== "active" ? (
+                {listing.status === "pending_review" || listing.status === "rejected" ? (
                   <ListingDecisionButton listingId={listing.id} title={listing.title} decision="active" />
                 ) : null}
-                {listing.status !== "rejected" ? (
+                {listing.status === "pending_review" ? (
                   <ListingDecisionButton listingId={listing.id} title={listing.title} decision="rejected" />
+                ) : null}
+                {listing.status === "active" || listing.status === "in_progress" ? (
+                  <ConfirmAction
+                    label={listing.status === "active" ? "Close and refund" : "End and settle"}
+                    title={listing.status === "active" ? "Close this raise and refund investors?" : "End this project now and settle it?"}
+                    description={
+                      listing.status === "active"
+                        ? "Every investor is refunded and the project is closed."
+                        : "Investors are paid out at the current value and the project matures immediately."
+                    }
+                    reasonLabel="Reason (optional)"
+                    variant="destructive"
+                    submit={(reason) => closeListingAction(listing.id, reason)}
+                    icon={Ban}
+                  />
                 ) : null}
               </div>
             </TableCell>
@@ -84,8 +125,9 @@ function ListingsTable({
 
 export default async function AdminListingsPage() {
   const admin = createAdminClient() as unknown as SupabaseClient;
-  const { data } = await admin.from("listings").select("*").order("created_at", { ascending: false });
-  const listings = data ?? [];
+  const { projects } = await loadRisk(admin);
+  const listings = projects.map((project) => project.listing);
+  const riskById = new Map(projects.map((project) => [project.listing.id, project]));
   const farmerIds = Array.from(new Set(listings.map((listing) => listing.farmer_id)));
   const { data: farmers } = farmerIds.length
     ? await admin.from("profiles").select("id,full_name").in("id", farmerIds)
@@ -98,10 +140,10 @@ export default async function AdminListingsPage() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Sprout className="size-4" />
-          Listings
+          Projects
         </CardTitle>
         <CardDescription>
-          Publish reviewed opportunities or send them back to the farmer with a clear reason.
+          Publish reviewed opportunities, send them back with a reason, or end a project early. The risk score blends reviews, disputes, rejected funding requests and pool health. Hover it for the breakdown.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -110,12 +152,12 @@ export default async function AdminListingsPage() {
             {
               value: "pending",
               label: `Pending review (${pending.length})`,
-              content: <ListingsTable listings={pending} nameById={nameById} />,
+              content: <ListingsTable listings={pending} nameById={nameById} riskById={riskById} />,
             },
             {
               value: "all",
               label: `All listings (${listings.length})`,
-              content: <ListingsTable listings={listings} nameById={nameById} />,
+              content: <ListingsTable listings={listings} nameById={nameById} riskById={riskById} />,
             },
           ]}
         />

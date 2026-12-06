@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { botPassword } from "@/lib/bot-negotiation";
 import { BOT_EMAIL_DOMAIN } from "@/lib/bots";
+import { loadPlatformSettings } from "@/lib/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   BOT_FARMER_NAMES,
@@ -27,7 +28,7 @@ const MIN_FARMERS = 6;
 const MIN_INVESTORS = 10;
 const BOT_WALLET_FLOOR = 150_000;
 const BOT_WALLET_TOPUP = 3_000_000;
-const MAX_OPEN_LISTINGS = 14;
+const MAX_OPEN_LISTINGS = 20;
 
 const EVENTS_PER_TICK = { low: 2, normal: 4, high: 8 } as const;
 
@@ -65,15 +66,37 @@ async function loadBots(db: Db, fresh = false) {
   return botCache;
 }
 
+/** Creates one demo account. The profile and wallet are written directly, so a fragile signup trigger cannot block it. */
 async function createBot(db: Db, role: "farmer" | "investor", index: number, name: string) {
   const email = `${role}.bot${index}${BOT_EMAIL_DOMAIN}`;
-  const { error } = await db.auth.admin.createUser({
+  const { data, error } = await db.auth.admin.createUser({
     email,
     password: botPassword(email),
     email_confirm: true,
-    user_metadata: {
+    // A non-null invalid role makes the signup trigger skip its insert; the profile is created below.
+    user_metadata: { role: "none", full_name: name },
+  });
+
+  let userId = data?.user?.id;
+  if (error) {
+    if (!/already|registered|exists/i.test(error.message)) throw new Error(`${email}: ${error.message}`);
+    // The account exists from an earlier run. Make sure it also has a profile.
+    const { data: existing } = await db.from("profiles").select("id").eq("email", email).maybeSingle();
+    userId = (existing as { id?: string } | null)?.id;
+    if (!userId) {
+      const { data: users } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      userId = users?.users?.find((user) => user.email?.toLowerCase() === email)?.id;
+    }
+    if (!userId) throw new Error(`${email}: account exists but could not be found`);
+  }
+  if (!userId) throw new Error(`${email}: no user id returned`);
+
+  const { error: profileError } = await db.from("profiles").upsert(
+    {
+      id: userId,
       role,
       full_name: name,
+      email,
       phone: "08000000000",
       date_of_birth: "1990-01-01",
       address: "1 Demo Street",
@@ -84,29 +107,36 @@ async function createBot(db: Db, role: "farmer" | "investor", index: number, nam
       bank_name: "Access Bank",
       bank_account_number: `00000${String(index).padStart(5, "0")}`,
       bank_account_name: name,
-      ...(role === "farmer"
-        ? { farm_name: `${name.split(" ")[1] ?? "Demo"} Farm`, farm_size_hectares: 10, primary_crop: "Crop Farming" }
-        : { preferred_sector: "Crop Farming", investment_budget: 5_000_000 }),
+      kyc_status: "verified",
     },
-  });
-  // "already registered" is fine: the bot exists from an earlier run.
-  if (error && !/already|registered|exists/i.test(error.message)) throw new Error(error.message);
+    { onConflict: "id", ignoreDuplicates: true }
+  );
+  if (profileError) throw new Error(`${email} profile: ${profileError.message}`);
+
+  const { error: walletError } = await db.from("wallets").upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true });
+  if (walletError) throw new Error(`${email} wallet: ${walletError.message}`);
 }
 
 /** Makes sure enough demo farmers and investors exist, so a fresh project simulates out of the box. */
-async function ensureBots(db: Db) {
+async function ensureBots(db: Db): Promise<{ bots: Awaited<ReturnType<typeof loadBots>>; error: string | null }> {
   const bots = await loadBots(db);
-  if (bots.farmers.length >= MIN_FARMERS && bots.investors.length >= MIN_INVESTORS) return bots;
+  if (bots.farmers.length >= MIN_FARMERS && bots.investors.length >= MIN_INVESTORS) return { bots, error: null };
 
-  const jobs: Promise<void>[] = [];
-  for (let index = bots.farmers.length; index < MIN_FARMERS; index += 1) {
-    jobs.push(createBot(db, "farmer", index + 1, BOT_FARMER_NAMES[index % BOT_FARMER_NAMES.length] as string));
+  const startFarmer = nextBotIndex(bots.farmers);
+  const startInvestor = nextBotIndex(bots.investors);
+  const jobs: (() => Promise<void>)[] = [];
+  for (let offset = 0; offset < Math.max(0, MIN_FARMERS - bots.farmers.length); offset += 1) {
+    const index = startFarmer + offset;
+    jobs.push(() => createBot(db, "farmer", index, BOT_FARMER_NAMES[index % BOT_FARMER_NAMES.length] as string));
   }
-  for (let index = bots.investors.length; index < MIN_INVESTORS; index += 1) {
-    jobs.push(createBot(db, "investor", index + 1, BOT_INVESTOR_NAMES[index % BOT_INVESTOR_NAMES.length] as string));
+  for (let offset = 0; offset < Math.max(0, MIN_INVESTORS - bots.investors.length); offset += 1) {
+    const index = startInvestor + offset;
+    jobs.push(() => createBot(db, "investor", index, BOT_INVESTOR_NAMES[index % BOT_INVESTOR_NAMES.length] as string));
   }
-  await Promise.allSettled(jobs);
-  return loadBots(db, true);
+  const results = await inBatches(jobs, 5);
+  const failure = results.find((result) => result.status === "rejected") as PromiseRejectedResult | undefined;
+  const fresh = await loadBots(db, true);
+  return { bots: fresh, error: failure ? message(failure.reason) : null };
 }
 
 async function topUpInvestors(db: Db, investors: Bot[]) {
@@ -179,11 +209,30 @@ async function approvePending(db: Db) {
 // Random events
 // ─────────────────────────────────────────────────────────────────────────────
 
-async function spawnListing(db: Db, farmers: Bot[]) {
-  const { count } = await db.from("listings").select("id", { count: "exact", head: true }).eq("status", "active");
-  if ((count ?? 0) >= MAX_OPEN_LISTINGS) return null;
-  const farmer = pick(farmers);
-  const { fundingWindowMinutes, ...draft } = makeListingDraft();
+async function spawnListing(db: Db, farmers: Bot[], ignoreCap = false) {
+  // Only count opportunities the simulation itself created, so demo listings never block new ones.
+  const engineFarmers = farmers.filter((bot) => /^farmer\.bot/.test(bot.email));
+  const pool = engineFarmers.length > 0 ? engineFarmers : farmers;
+  let forceModel: "shares" | undefined;
+  if (!ignoreCap) {
+    const { count } = await db
+      .from("listings")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "active")
+      .in("farmer_id", pool.map((bot) => bot.id));
+    if ((count ?? 0) >= MAX_OPEN_LISTINGS) return null;
+  }
+  // Always keep a few share opportunities open, because shares are the dividend-paying type.
+  const { count: shareCount } = await db
+    .from("listings")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "active")
+    .eq("funding_model", "shares");
+  if ((shareCount ?? 0) < 4) forceModel = "shares";
+
+  const farmer = pick(pool);
+  const limits = await loadPlatformSettings(db);
+  const { fundingWindowMinutes, ...draft } = makeListingDraft(limits, forceModel);
   const { error } = await db.from("listings").insert({
     ...draft,
     farmer_id: farmer.id,
@@ -205,26 +254,53 @@ async function botInvest(db: Db, investors: Bot[]) {
   );
   if (listings.length === 0) return null;
 
-  const listing = pick(listings);
-  const candidates = investors.filter((bot) => bot.id !== listing.farmer_id);
+  // Bots lean towards projects that still need the most money and are closest to their deadline.
+  const weighted = listings.map((row) => {
+    const need = 1 - Number(row.amount_raised) / Number(row.amount_requested);
+    const end = row.funding_ends_at ? new Date(row.funding_ends_at).getTime() : Date.now() + 3_600_000;
+    const start = new Date(row.created_at).getTime();
+    const used = Math.min(1, Math.max(0, (Date.now() - start) / Math.max(1, end - start)));
+    return { row, weight: 0.2 + need * 2 + used };
+  });
+  const total = weighted.reduce((sum, entry) => sum + entry.weight, 0);
+  let roll = Math.random() * total;
+  let listing = weighted[0]!.row;
+  for (const entry of weighted) {
+    roll -= entry.weight;
+    if (roll <= 0) {
+      listing = entry.row;
+      break;
+    }
+  }
+
+  const limits = await loadPlatformSettings(db);
+  const requested = Number(listing.amount_requested);
+  const remaining = requested - Number(listing.amount_raised);
+  const cap = Math.round((requested * limits.max_investor_share_pct) / 100);
+
+  const { data: holders } = await db
+    .from("investments")
+    .select("investor_id, amount")
+    .eq("listing_id", listing.id)
+    .neq("status", "cancelled");
+  const held = new Map<string, number>();
+  for (const row of (holders ?? []) as Row[]) held.set(row.investor_id, (held.get(row.investor_id) ?? 0) + Number(row.amount));
+
+  const candidates = investors.filter((bot) => bot.id !== listing.farmer_id && cap - (held.get(bot.id) ?? 0) >= 1000);
   if (candidates.length === 0) return null;
   const investor = pick(candidates);
+  const allowance = cap - (held.get(investor.id) ?? 0);
 
-  const remaining = Number(listing.amount_requested) - Number(listing.amount_raised);
-  const windowEnd = listing.funding_ends_at ? new Date(listing.funding_ends_at).getTime() : Date.now() + 3_600_000;
-  const windowStart = new Date(listing.created_at).getTime();
-  const used = Math.min(1, Math.max(0, (Date.now() - windowStart) / Math.max(1, windowEnd - windowStart)));
-
-  // Late in the window, or by chance, a bot takes whatever is left so projects reach the finish.
-  const closeOut = remaining <= 20_000 || Math.random() < 0.15 + used * 0.45;
-  const amount = closeOut ? remaining : Math.max(1000, round(remaining * between(0.1, 0.5), 1000));
-  const capped = Math.min(amount, remaining);
+  // A bot puts in 10% to 40% of the ask, never more than its own limit or what the raise still needs.
+  const wanted = Math.max(1000, round(requested * between(0.1, 0.4), 1000));
+  const amount = Math.min(wanted, allowance, remaining);
+  if (amount < 1) return null;
 
   await topUpInvestors(db, [investor]);
   const taken = await rpc(db, "apply_investment", {
     p_listing_id: listing.id,
     p_investor_id: investor.id,
-    p_amount: capped,
+    p_amount: amount,
     p_debit: true,
   });
   const done = Number(taken) >= remaining - 0.01;
@@ -355,9 +431,14 @@ export async function runTick(options: { minGapSeconds?: number } = {}): Promise
 
     const { data: state } = await db.from("sim_state").select("intensity").eq("id", 1).maybeSingle();
     const intensity = (state?.intensity ?? "normal") as keyof typeof EVENTS_PER_TICK;
-    const bots = await ensureBots(db);
+    const { bots, error: botError } = await ensureBots(db);
     if (bots.farmers.length === 0 || bots.investors.length === 0) {
-      return { ran: false, reason: "no demo bots could be created", events: [], errors: [] };
+      const reason = `No demo bots could be created${botError ? `: ${botError}` : ""}`;
+      await db.from("sim_log").insert({ kind: "error", detail: reason });
+      return { ran: false, reason, events: [], errors: [reason] };
+    }
+    if (botError && Math.random() < 0.2) {
+      await db.from("sim_log").insert({ kind: "error", detail: `Some bots could not be created: ${botError}` });
     }
     const farmerIds = new Set(bots.farmers.map((bot) => bot.id));
     const investorIds = new Set(bots.investors.map((bot) => bot.id));
@@ -389,14 +470,16 @@ export async function runTick(options: { minGapSeconds?: number } = {}): Promise
 
     // Then a random mix of events, also concurrent.
     const table: { weight: number; run: () => Promise<string | null> }[] = [
-      { weight: 5, run: () => botInvest(db, bots.investors) },
-      { weight: 2, run: () => spawnListing(db, bots.farmers) },
+      { weight: 6, run: () => botInvest(db, bots.investors) },
+      { weight: 3, run: () => spawnListing(db, bots.farmers) },
       { weight: 3, run: () => botRequestFunds(db, farmerIds) },
       { weight: 5, run: () => botVote(db, investorIds) },
       { weight: 3, run: () => botProfit(db, farmerIds) },
     ];
     const total = table.reduce((sum, entry) => sum + entry.weight, 0);
     const chosen: (() => Promise<string | null>)[] = [];
+    // Every tick the bots always put some money to work, so open raises keep filling.
+    chosen.push(() => botInvest(db, bots.investors), () => botInvest(db, bots.investors));
     for (let count = 0; count < EVENTS_PER_TICK[intensity]; count += 1) {
       let roll = Math.random() * total;
       for (const entry of table) {
@@ -417,6 +500,7 @@ export async function runTick(options: { minGapSeconds?: number } = {}): Promise
     }
     if (Math.random() < 0.02) {
       await db.from("sim_log").delete().lt("created_at", new Date(Date.now() - 2 * 3_600_000).toISOString());
+      await db.from("platform_events").delete().lt("created_at", new Date(Date.now() - 12 * 3_600_000).toISOString());
     }
 
     return { ran: true, events, errors };
@@ -425,4 +509,76 @@ export async function runTick(options: { minGapSeconds?: number } = {}): Promise
   } finally {
     running = false;
   }
+}
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Admin flood
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type FloodRequest = { investors: number; farmers: number; listings: number };
+export type FloodResult = { investors: number; farmers: number; listings: number; investments: number; errors: string[] };
+
+function nextBotIndex(bots: Bot[]) {
+  let highest = 0;
+  for (const bot of bots) {
+    const match = /bot(\d+)@/.exec(bot.email);
+    if (match) highest = Math.max(highest, Number(match[1]));
+  }
+  return highest + 1;
+}
+
+async function inBatches<T>(jobs: (() => Promise<T>)[], size: number) {
+  const results: PromiseSettledResult<T>[] = [];
+  for (let start = 0; start < jobs.length; start += size) {
+    results.push(...(await Promise.allSettled(jobs.slice(start, start + size).map((job) => job()))));
+  }
+  return results;
+}
+
+/** Adds a burst of demo investors, farmers and opportunities, and has the investors start investing. */
+export async function floodMarket(request: FloodRequest): Promise<FloodResult> {
+  const db = admin();
+  const errors: string[] = [];
+  const existing = await loadBots(db, true);
+  const startFarmer = nextBotIndex(existing.farmers);
+  const startInvestor = nextBotIndex(existing.investors);
+
+  const created = await inBatches(
+    [
+      ...Array.from({ length: request.farmers }, (_, offset) => () =>
+        createBot(db, "farmer", startFarmer + offset, BOT_FARMER_NAMES[(startFarmer + offset) % BOT_FARMER_NAMES.length] as string)
+      ),
+      ...Array.from({ length: request.investors }, (_, offset) => () =>
+        createBot(db, "investor", startInvestor + offset, BOT_INVESTOR_NAMES[(startInvestor + offset) % BOT_INVESTOR_NAMES.length] as string)
+      ),
+    ],
+    5
+  );
+  for (const result of created) if (result.status === "rejected") errors.push(message(result.reason));
+
+  const bots = await loadBots(db, true);
+  if (bots.farmers.length === 0 || bots.investors.length === 0) {
+    errors.push("No demo bots are available yet.");
+    return { investors: 0, farmers: 0, listings: 0, investments: 0, errors };
+  }
+  await topUpInvestors(db, bots.investors);
+
+  const spawned = await inBatches(
+    Array.from({ length: request.listings }, () => () => spawnListing(db, bots.farmers, true)),
+    6
+  );
+  const listings = spawned.filter((result) => result.status === "fulfilled" && result.value).length;
+  for (const result of spawned) if (result.status === "rejected") errors.push(message(result.reason));
+
+  const investAttempts = Math.min(60, Math.max(request.investors, listings) * 2);
+  const invested = await inBatches(
+    Array.from({ length: investAttempts }, () => () => botInvest(db, bots.investors)),
+    8
+  );
+  const investments = invested.filter((result) => result.status === "fulfilled" && result.value).length;
+
+  const summary = `Admin flood: +${request.farmers} farmers, +${request.investors} investors, ${listings} new opportunities, ${investments} investments`;
+  await db.from("sim_log").insert({ kind: "event", detail: summary });
+  return { investors: request.investors, farmers: request.farmers, listings, investments, errors: errors.slice(0, 3) };
 }

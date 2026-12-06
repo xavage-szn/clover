@@ -67,7 +67,8 @@ const SEEDS: Seed[] = [
 ];
 
 function buildListing(seed: Seed, index: number): ListingWithFarmer {
-  const amountRaised = Math.round((seed.target * seed.progress) / 100 / 1000) * 1000;
+  // Every opportunity starts from zero. Real investors and bots fill it.
+  const amountRaised = 0;
   const createdAt = new Date(Date.UTC(2026, 10, 30) - index * 28 * 3600 * 1000).toISOString();
   const id = demoUuid(`${DEMO_LISTING_PREFIX}${index + 1}`);
   return {

@@ -153,8 +153,8 @@ export const listingSchema = z
     duration_minutes: z.coerce
       .number()
       .int("Use whole minutes")
-      .min(5, "Minimum runtime is 5 minutes")
-      .max(1440, "Maximum runtime is 24 hours"),
+      .min(1, "Minimum runtime is 1 minute")
+      .max(10080, "Maximum runtime is 7 days"),
     share_price: z.coerce.number().min(100, "Minimum share price is ₦100").max(1_000_000).optional(),
     target_date: z.string().optional().nullable(),
   })

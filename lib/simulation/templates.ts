@@ -62,11 +62,15 @@ export const FUNDING_WEIGHTS = [
 
 /** Short projects are common so the full cycle is visible quickly. */
 export const RUNTIME_WEIGHTS = [
-  { minutes: 5, weight: 28 },
-  { minutes: 15, weight: 30 },
-  { minutes: 60, weight: 24 },
-  { minutes: 360, weight: 10 },
-  { minutes: 1440, weight: 8 },
+  { minutes: 2, weight: 18 },
+  { minutes: 3, weight: 16 },
+  { minutes: 5, weight: 20 },
+  { minutes: 10, weight: 14 },
+  { minutes: 15, weight: 14 },
+  { minutes: 30, weight: 8 },
+  { minutes: 60, weight: 6 },
+  { minutes: 360, weight: 3 },
+  { minutes: 1440, weight: 2 },
 ];
 
 export const REQUEST_SIZES = [100_000, 150_000, 250_000, 400_000, 500_000, 800_000, 1_200_000];
@@ -100,14 +104,27 @@ export function hashFraction(id: string) {
   return (hash % 1000) / 1000;
 }
 
-export function makeListingDraft() {
+type Limits = { min_runtime_minutes: number; max_runtime_minutes: number; min_funding_minutes: number; max_funding_minutes: number };
+
+/** A runtime inside the admin's limits, leaning towards the common short ones when they fit. */
+function runtimeWithin(limits: Limits) {
+  const fitting = RUNTIME_WEIGHTS.filter(
+    (entry) => entry.minutes >= limits.min_runtime_minutes && entry.minutes <= limits.max_runtime_minutes
+  );
+  if (fitting.length > 0) return weighted(fitting).minutes;
+  return Math.round(between(limits.min_runtime_minutes, limits.max_runtime_minutes));
+}
+
+export function makeListingDraft(limits?: Limits, forceModel?: "shares" | "equity" | "fixed_gain") {
   const crop = pick(CROPS);
   const kind = pick(PROJECT_KINDS);
   const place = pick(PLACES);
-  const { model } = weighted(FUNDING_WEIGHTS);
-  const { minutes } = weighted(RUNTIME_WEIGHTS);
+  const model = forceModel ?? weighted(FUNDING_WEIGHTS).model;
+  const minutes = limits ? runtimeWithin(limits) : weighted(RUNTIME_WEIGHTS).minutes;
   const amount = pick(REQUEST_SIZES);
-  const fundingWindow = Math.round(between(10, 40));
+  const fundingWindow = limits
+    ? Math.round(between(limits.min_funding_minutes, Math.min(limits.max_funding_minutes, limits.min_funding_minutes + 10)))
+    : Math.round(between(10, 40));
 
   return {
     title: `${crop.word} ${kind} in ${place.split(",")[0]}`,

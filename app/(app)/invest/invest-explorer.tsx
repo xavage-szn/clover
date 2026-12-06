@@ -209,7 +209,7 @@ export function InvestExplorer({ listings = [] }: { listings?: Listing[] }) {
             No opportunities of this type right now. New ones are listed every few minutes.
           </div>
         ) : null
-      ) : results.length === 0 && live.length === 0 ? (
+      ) : results.length === 0 && live.length === 0 && listings.length === 0 ? (
         <div className="mt-10 rounded-3xl border border-black/5 bg-white/75 p-8 text-center shadow-[0_10px_30px_rgba(16,80,48,0.06)]">
           <Search className="mx-auto size-6 text-slate-300" strokeWidth={1.6} />
           <p className="mt-3 text-sm font-semibold text-foreground">No opportunities found</p>
@@ -228,7 +228,7 @@ export function InvestExplorer({ listings = [] }: { listings?: Listing[] }) {
             Clear filters
           </button>
         </div>
-      ) : results.length === 0 ? null : (
+      ) : results.length === 0 || listings.length > 0 ? null : (
         <>
           <OpportunitySection
             title="Featured Opportunities"

@@ -63,8 +63,12 @@ const investorNav: NavItem[] = [
 const adminNav: NavItem[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/admin", label: "Admin home", icon: ShieldCheck },
+  { href: "/admin/events", label: "Live events", icon: Vote },
+  { href: "/admin/analytics", label: "Analytics", icon: LayoutDashboard },
   { href: "/admin/users", label: "Users & KYC", icon: CircleHelp },
-  { href: "/admin/listings", label: "Listings", icon: Sprout },
+  { href: "/admin/listings", label: "Projects", icon: Sprout },
+  { href: "/admin/reviews", label: "Reviews & risk", icon: Scale },
+  { href: "/admin/simulation", label: "Bots & limits", icon: Landmark },
   { href: "/admin/investments", label: "Investments", icon: TrendingUp },
   { href: "/admin/disputes", label: "Disputes", icon: Scale },
   { href: "/offers", label: "All offers", icon: Landmark },

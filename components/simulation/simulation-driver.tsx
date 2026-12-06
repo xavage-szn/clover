@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-type TickResponse = { ran?: boolean; events?: string[] };
+type TickResponse = { ran?: boolean; events?: string[]; reason?: string };
 
 /**
  * Keeps the simulated market moving while the app is open. It asks the server for a tick at
@@ -26,7 +26,9 @@ export function SimulationDriver() {
           const response = await fetch("/api/sim/tick", { method: "POST", cache: "no-store" });
           if (response.ok) {
             const body = (await response.json()) as TickResponse;
-            setLive(Boolean(body.ran) || live);
+            if (body.ran) setLive(true);
+            // Explain a stalled market instead of failing silently.
+            if (!body.ran && body.reason && !/too soon|busy/i.test(body.reason)) setLastEvent(body.reason);
             const events = body.events ?? [];
             if (events.length > 0) {
               setLastEvent(events[events.length - 1] ?? null);

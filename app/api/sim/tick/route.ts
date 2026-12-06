@@ -24,6 +24,20 @@ async function handle(request: NextRequest) {
     if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
   }
 
+  // A scheduler only calls now and then, so it gets several rounds per call to keep the pace up.
+  if (bearer) {
+    const results = [];
+    for (let round = 0; round < 5; round += 1) {
+      results.push(await runTick({ minGapSeconds: 1 }));
+      if (round < 4) await new Promise((resolve) => setTimeout(resolve, 5000));
+    }
+    return NextResponse.json({
+      ran: results.some((item) => item.ran),
+      events: results.flatMap((item) => item.events),
+      errors: results.flatMap((item) => item.errors),
+    });
+  }
+
   const result = await runTick({ minGapSeconds: 3 });
   return NextResponse.json(result);
 }

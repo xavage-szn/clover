@@ -23,9 +23,11 @@ import { createClient, getSessionUser } from "@/lib/supabase/server";
 import type { DisbursementRequest, Investment, ListingWithFarmer, PoolEvent } from "@/lib/types";
 import { formatCurrency, formatDate, formatRuntime, percent } from "@/lib/utils";
 import { BotBadge } from "@/components/offers/bot-watcher";
+import { ReviewPanel, type ReviewRow } from "@/components/reviews/review-panel";
 import { ProjectDashboard, type RequestWithTally } from "@/components/simulation/project-dashboard";
 import { withBotFlag } from "@/lib/bots";
 import { fundingLabel, isRunning, returnLabel } from "@/lib/listing-meta";
+import { loadPlatformSettings } from "@/lib/settings";
 import { OfferForm } from "./offer-form";
 
 export const dynamic = "force-dynamic";
@@ -59,6 +61,7 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
   let investors: InvestorRow[] = [];
   let events: PoolEvent[] = [];
   let requests: RequestWithTally[] = [];
+  let reviewRows: ReviewRow[] = [];
   // Demo opportunities that are not in the database yet still open as display-only pages.
   const demo = listing ? null : getDemoListing(params.id);
   if (!listing) listing = demo;
@@ -95,8 +98,50 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
   }
 
   const user = await getSessionUser();
-  const running = !demo && isRunning(listing.status);
+  if (data) {
+    const { data: reviewData } = await supabase
+      .from("reviews")
+      .select("id, reviewer_id, reviewer_role, phase, rating, comment, created_at, profiles:reviewer_id(full_name)")
+      .eq("listing_id", listing.id)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    reviewRows = ((reviewData ?? []) as unknown as (Omit<ReviewRow, "reviewer_name"> & {
+      reviewer_id: string;
+      profiles: { full_name: string } | null;
+    })[]).map((row) => ({
+      id: row.id,
+      reviewer_name: row.profiles?.full_name ?? (row.reviewer_role === "farmer" ? "The farmer" : "An investor"),
+      reviewer_role: row.reviewer_role,
+      phase: row.phase,
+      rating: row.rating,
+      comment: row.comment,
+      created_at: row.created_at,
+      reviewer_id: row.reviewer_id,
+    })) as ReviewRow[];
+  }
   const holding = (user ? investors.find((row) => row.investor_id === user.id) ?? null : null) as unknown as Investment | null;
+  const limits = await loadPlatformSettings(supabase);
+  const heldByMe = holding ? Number(holding.amount) : 0;
+  const allowance = Math.max(
+    0,
+    Math.min(
+      Number(listing.amount_requested) - Number(listing.amount_raised),
+      limits.max_investor_share_pct >= 100
+        ? Number.POSITIVE_INFINITY
+        : (Number(listing.amount_requested) * limits.max_investor_share_pct) / 100 - heldByMe
+    )
+  );
+  const running = !demo && isRunning(listing.status);
+  const isOwner = user?.id === listing.farmer_id;
+  const reviewPhase: "during" | "after" | null =
+    listing.status === "matured" ? "after" : ["active", "in_progress", "funded"].includes(listing.status) ? "during" : null;
+  const holdsInvestment = Boolean(user && investors.some((row) => row.investor_id === user.id));
+  const canReview = !demo && reviewPhase !== null && (isOwner || holdsInvestment);
+  const myReview = user
+    ? ((reviewRows as unknown as (ReviewRow & { reviewer_id: string })[]).find(
+        (row) => row.reviewer_id === user.id && row.phase === reviewPhase
+      ) ?? null)
+    : null;
   const progress = percent(listing.amount_raised, listing.amount_requested);
   const farmerLocation = [listing.profiles?.city, listing.profiles?.state]
     .filter(Boolean)
@@ -191,6 +236,25 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
               requests={requests}
               eligibleVoters={investors.length}
               isFarmer={user?.id === listing.farmer_id}
+            />
+          ) : null}
+
+          {!demo ? (
+            <ReviewPanel
+              listingId={listing.id}
+              canReview={canReview}
+              phase={reviewPhase}
+              mine={myReview ? { rating: myReview.rating, comment: myReview.comment } : null}
+              reviews={reviewRows}
+              blockedReason={
+                canReview
+                  ? null
+                  : reviewPhase === null
+                    ? "This project is not open for reviews right now."
+                    : user
+                      ? "Invest in this project to review it. You can review while you are invested and again after it matures."
+                      : null
+              }
             />
           ) : null}
 
@@ -337,6 +401,8 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
               sharePrice={listing.share_price}
               amountRequested={listing.amount_requested}
               amountRaised={listing.amount_raised}
+              investorLimitPct={limits.max_investor_share_pct}
+              allowance={allowance}
               farmerName={listing.profiles?.full_name ?? "the farmer"}
             />
           )}

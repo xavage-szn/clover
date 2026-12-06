@@ -12,3 +12,24 @@ select 'function ' || f, case when to_regproc('public.' || f) is not null then '
 from unnest(array['apply_investment', 'apply_profit', 'inject_profit', 'settle_listing', 'expire_unfilled_listing', 'sim_cast_vote', 'sim_acquire_tick', 'finalize_disbursement']) as f
 union all
 select 'simulation switch row', case when exists (select 1 from public.sim_state where id = 1) then 'ok' else 'MISSING' end;
+
+-- Admin platform checks (run after 4-admin-platform.sql)
+select 'admin: ' || t as check, case when to_regclass('public.' || t) is not null then 'ok' else 'MISSING' end as result
+from unnest(array['reviews', 'platform_events', 'platform_settings']) as t
+union all
+select 'admin fn: ' || f, case when to_regproc('public.' || f) is not null then 'ok' else 'MISSING' end
+from unnest(array['submit_review', 'admin_set_suspended', 'admin_close_listing', 'guard_suspended']) as f
+union all
+select 'profiles.suspended_at', case when exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'suspended_at') then 'ok' else 'MISSING' end;
+
+-- Autopilot checks (run after 6-autopilot.sql)
+select 'settings.max_investor_share_pct' as check,
+       case when exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'platform_settings' and column_name = 'max_investor_share_pct') then 'ok' else 'MISSING' end as result
+union all
+select 'function sim_housekeeping', case when to_regproc('public.sim_housekeeping') is not null then 'ok' else 'MISSING' end
+union all
+select 'trigger offers_cap', case when exists (select 1 from pg_trigger where tgname = 'offers_cap') then 'ok' else 'MISSING' end
+union all
+select 'raises with made-up progress (should be 0)',
+       (select count(*)::text from public.listings l
+        where l.status = 'active' and l.amount_raised <> coalesce((select sum(i.amount) from public.investments i where i.listing_id = l.id and i.status <> 'cancelled'), 0));

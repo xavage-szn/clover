@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getProfile } from "@/lib/supabase/server";
+import { loadPlatformSettings } from "@/lib/settings";
+import { createClient, getProfile } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
 import { NewListingForm } from "./new-listing-form";
 
@@ -14,6 +15,7 @@ export default async function NewListingPage() {
   const profile = (await getProfile()) as Profile | null;
   if (!profile) redirect("/signin?next=/listings/new");
   if (profile.role !== "farmer") redirect("/dashboard");
+  const settings = await loadPlatformSettings(createClient());
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -30,7 +32,7 @@ export default async function NewListingPage() {
         </p>
       </div>
       <div className="mt-8">
-        <NewListingForm userId={profile.id} />
+        <NewListingForm userId={profile.id} limits={settings} />
       </div>
     </div>
   );

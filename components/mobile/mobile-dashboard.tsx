@@ -74,19 +74,7 @@ export function MobileDashboard({
     setGreeting(greetingForHour(new Date().getHours()));
   }, []);
 
-  const rows: DashboardInvestment[] =
-    investments.length > 0
-      ? investments
-      : MOCK_OPPORTUNITIES.slice(0, 1).map((opportunity) => ({
-          id: opportunity.id,
-          name: opportunity.name,
-          category: opportunity.category,
-          raised: opportunity.raised,
-          target: opportunity.target,
-          amount: opportunity.minimum,
-          status: opportunity.status,
-          demo: true,
-        }));
+  const rows: DashboardInvestment[] = investments;
 
   return (
     <div className="animate-page pb-28">
@@ -125,6 +113,11 @@ export function MobileDashboard({
       <section className="mt-8">
         <SectionHeading title="Active Investments" href="/investments" />
         <div className="mt-3 space-y-3">
+          {rows.length === 0 ? (
+            <div className="rounded-3xl border border-black/5 bg-white/80 p-5 text-center text-xs text-slate-500">
+              You have not invested yet. Pick a project below and your holdings will show here.
+            </div>
+          ) : null}
           {rows.map((investment) => (
             <Link
               key={investment.id}

@@ -36,6 +36,10 @@ export type OfferFormProps = {
   sharePrice: number;
   amountRequested: number;
   amountRaised: number;
+  /** The most one investor can hold in this project, as a percent of its ask. */
+  investorLimitPct: number;
+  /** What this investor can still add, after the project's remaining need and their own limit. */
+  allowance: number;
   farmerName: string;
 };
 
@@ -52,6 +56,8 @@ export function OfferForm({
   sharePrice,
   amountRequested,
   amountRaised,
+  investorLimitPct,
+  allowance,
   farmerName,
 }: OfferFormProps) {
   const router = useRouter();
@@ -64,11 +70,14 @@ export function OfferForm({
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [submitting, setSubmitting] = React.useState(false);
 
-  const remaining = Math.max(0, amountRequested - amountRaised);
+  const stillNeeded = Math.max(0, amountRequested - amountRaised);
+  const limited = investorLimitPct < 100;
+  // The most this investor can offer: what the project still needs, or their own share limit.
+  const remaining = Math.max(0, Math.min(stillNeeded, allowance));
   const shareCount = Number(amount) > 0 && sharePrice > 0 ? Math.min(Number(amount), remaining) / sharePrice : 0;
 
   const requestedTerms = [
-    `${formatCurrency(remaining)} still needed`,
+    `${formatCurrency(stillNeeded)} still needed`,
     fundingModel === "shares"
       ? `${formatCurrency(sharePrice)} per share, dividends on profit`
       : fundingModel === "equity"
@@ -100,7 +109,12 @@ export function OfferForm({
     });
 
     if (parsed.success && parsed.data.amount > remaining + 0.01) {
-      setErrors({ amount: `This project only needs ${formatCurrency(remaining)} more.` });
+      setErrors({
+        amount:
+          allowance < stillNeeded
+            ? `One investor can hold at most ${investorLimitPct}% of a project. You can offer up to ${formatCurrency(remaining)}.`
+            : `This project only needs ${formatCurrency(remaining)} more.`,
+      });
       return;
     }
 
@@ -185,6 +199,25 @@ export function OfferForm({
     );
   }
 
+  if (status === "active" && remaining < 1000) {
+    return (
+      <Card className="bg-white/90 backdrop-blur-sm">
+        <CardHeader>
+          <CardTitle>You have reached the limit</CardTitle>
+          <CardDescription>
+            One investor can hold at most {investorLimitPct}% of a project, so other investors can join. You can
+            invest in other opportunities.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button asChild variant="outline" className="w-full bg-white">
+            <Link href="/listings">Browse other opportunities</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
   if (status !== "active") {
     return (
       <Card className="bg-white/90 backdrop-blur-sm">
@@ -230,7 +263,7 @@ export function OfferForm({
             hint={
               fundingModel === "shares" && shareCount > 0
                 ? `About ${shareCount.toLocaleString("en-NG", { maximumFractionDigits: 2 })} shares. Up to ${formatCurrency(remaining)}.`
-                : `Minimum ${formatCurrency(1000)}. Up to ${formatCurrency(remaining)}.`
+                : `Minimum ${formatCurrency(1000)}. Up to ${formatCurrency(remaining)}${limited ? ` (one investor can hold at most ${investorLimitPct}% of the ask)` : ""}.`
             }
           >
             <div className="relative">

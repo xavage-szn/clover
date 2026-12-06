@@ -53,9 +53,52 @@ export interface Profile {
   primary_crop: string | null;
   preferred_sector: string | null;
   investment_budget: number | null;
+  suspended_at: string | null;
+  suspended_reason: string | null;
   created_at: string;
   updated_at: string;
 }
+
+export interface Review {
+  id: string;
+  listing_id: string;
+  reviewer_id: string;
+  reviewer_role: UserRole;
+  phase: "during" | "after";
+  rating: number;
+  comment: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PlatformEvent {
+  id: number;
+  kind: string;
+  actor_id: string | null;
+  target_type: string | null;
+  target_id: string | null;
+  summary: string;
+  meta: Record<string, unknown>;
+  is_bot: boolean;
+  created_at: string;
+}
+
+export interface PlatformSettings {
+  min_runtime_minutes: number;
+  max_runtime_minutes: number;
+  min_funding_minutes: number;
+  max_funding_minutes: number;
+  /** The most one investor can hold in a single project, as a percent of its ask. */
+  max_investor_share_pct: number;
+}
+
+export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
+  min_runtime_minutes: 2,
+  max_runtime_minutes: 60,
+  min_funding_minutes: 3,
+  max_funding_minutes: 20,
+  max_investor_share_pct: 40,
+};
 
 export interface Wallet {
   id: string;

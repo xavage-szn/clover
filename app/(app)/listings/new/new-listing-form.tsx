@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
+import type { PlatformSettings } from "@/lib/types";
 import { FUNDING_TYPES, LISTING_CATEGORIES, RUNTIME_OPTIONS } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import type { FundingModel } from "@/lib/types";
@@ -45,10 +46,22 @@ const INITIAL_FORM: FormState = {
   target_date: "",
 };
 
-export function NewListingForm({ userId }: { userId: string }) {
+export function NewListingForm({ userId, limits }: { userId: string; limits: PlatformSettings }) {
+  const runtimeChoices = React.useMemo(() => {
+    const inside = RUNTIME_OPTIONS.filter(
+      (option) => option.value >= limits.min_runtime_minutes && option.value <= limits.max_runtime_minutes
+    ).map((option) => ({ value: option.value, label: option.label as string }));
+    if (inside.length > 0) return inside;
+    return [{ value: limits.min_runtime_minutes, label: `${limits.min_runtime_minutes} minutes` }];
+  }, [limits]);
   const router = useRouter();
   const { toast } = useToast();
-  const [form, setForm] = React.useState<FormState>(INITIAL_FORM);
+  const [form, setForm] = React.useState<FormState>(() => ({
+    ...INITIAL_FORM,
+    duration_minutes: String(
+      runtimeChoices.find((option) => option.value === 60)?.value ?? runtimeChoices[0]?.value ?? 60
+    ),
+  }));
   const [errors, setErrors] = React.useState<Record<string, string[] | undefined>>({});
   const [submitting, setSubmitting] = React.useState(false);
 
@@ -330,14 +343,14 @@ export function NewListingForm({ userId }: { userId: string }) {
                 htmlFor="duration-minutes"
                 required
                 error={errors.duration_minutes?.[0]}
-                hint="How long the project runs once fully funded, on the accelerated test clock."
+                hint={`How long the project runs once fully funded. The platform allows ${limits.min_runtime_minutes} to ${limits.max_runtime_minutes} minutes.`}
               >
                 <Select
                   id="duration-minutes"
                   value={form.duration_minutes}
                   onChange={(event) => update("duration_minutes", event.target.value)}
                 >
-                  {RUNTIME_OPTIONS.map((option) => (
+                  {runtimeChoices.map((option) => (
                     <option key={option.value} value={option.value}>
                       {option.label}
                     </option>

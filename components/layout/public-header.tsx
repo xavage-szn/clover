@@ -12,7 +12,7 @@ export function PublicHeader() {
 
   return (
     <>
-      <header className="header-blend fixed inset-x-0 top-0 z-30">
+      <header className="header-blend fixed inset-x-0 top-0 z-30 pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
           <Link href="/" className="flex items-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -32,7 +32,7 @@ export function PublicHeader() {
         </div>
       </header>
       {/* Reserves the space the fixed header occupies */}
-      <div className="h-16" aria-hidden />
+      <div className="h-[calc(4rem+env(safe-area-inset-top))]" aria-hidden />
     </>
   );
 }

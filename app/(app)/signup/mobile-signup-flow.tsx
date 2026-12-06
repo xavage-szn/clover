@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLoader } from "@/components/layout/route-loader";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   ArrowLeft,
@@ -168,6 +169,7 @@ function countryFlag(country: string) {
 
 export function MobileSignupFlow() {
   const router = useRouter();
+  const { navigate } = useLoader();
   const { toast } = useToast();
   const [stage, setStage] = React.useState<Stage>(1);
   const [values, setValues] = React.useState<Values>(initialValues);
@@ -434,6 +436,7 @@ export function MobileSignupFlow() {
         }
       }
 
+      navigate();
       router.push("/welcome");
       router.refresh();
     } catch (error) {

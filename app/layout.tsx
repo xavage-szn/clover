@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "@/app/globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { ShaderBackground } from "@/components/ui/light-amber-aurora-shader-background";
 import { PageTransition } from "@/components/layout/page-transition";
+import { RouteLoaderProvider } from "@/components/layout/route-loader";
 
 export const metadata: Metadata = {
   title: {
@@ -18,14 +19,24 @@ export const metadata: Metadata = {
   },
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Draw behind the notch and home indicator so the background fills the whole screen
+  viewportFit: "cover",
+  themeColor: "#eef9f2",
+};
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <ShaderBackground className="fixed inset-0 z-0 h-screen w-full" />
+        <ShaderBackground className="z-0" />
         <div className="relative z-10">
           <ToastProvider>
-            <PageTransition>{children}</PageTransition>
+            <RouteLoaderProvider>
+              <PageTransition>{children}</PageTransition>
+            </RouteLoaderProvider>
           </ToastProvider>
         </div>
       </body>

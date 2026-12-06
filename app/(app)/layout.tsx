@@ -20,7 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   if (!profile) {
     return (
-      <div className="min-h-screen bg-transparent">
+      <div className="min-h-dvh bg-transparent">
         <PublicHeader />
         {children}
       </div>

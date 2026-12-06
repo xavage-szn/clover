@@ -15,14 +15,6 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
@@ -143,24 +135,20 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
       </div>
 
       {filtered.length > 0 ? (
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="mt-8 divide-y divide-black/15 border-y border-black/15">
           {filtered.map((listing) => {
             const progress = percent(listing.amount_raised, listing.amount_requested);
             return (
-              <Link key={listing.id} href={`/listings/${listing.id}`} className="group block">
-                <Card className="h-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
-                  <CardHeader className="pb-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5">
-                        <Badge variant="secondary" className="text-[11px]">
-                          {listing.category}
-                        </Badge>
-                        {isDemoListingId(listing.id) ? (
-                          <Badge variant="outline" className="text-[11px]">
-                            Demo
-                          </Badge>
-                        ) : null}
-                      </div>
+              <li key={listing.id}>
+                <Link
+                  href={`/listings/${listing.id}`}
+                  className="group grid gap-5 px-2 py-7 transition-colors hover:bg-white/35 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1.1fr)] md:items-center md:gap-8"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary" className="text-[11px]">
+                        {listing.category}
+                      </Badge>
                       <Badge
                         variant={listing.funding_model === "equity" ? "outline" : "default"}
                         className="gap-1 text-[11px]"
@@ -168,66 +156,69 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
                         {listing.funding_model === "equity" ? <Sprout /> : <TrendingUp />}
                         {listing.funding_model === "equity" ? "Equity" : "Fixed gain"}
                       </Badge>
+                      {isDemoListingId(listing.id) ? (
+                        <Badge variant="outline" className="text-[11px]">
+                          Demo
+                        </Badge>
+                      ) : null}
                     </div>
-                    <CardTitle className="mt-2 line-clamp-2 text-lg group-hover:underline">
+                    <h2 className="mt-3 line-clamp-2 text-lg font-semibold leading-snug group-hover:underline">
                       {listing.title}
-                    </CardTitle>
-                    <CardDescription className="line-clamp-2">
+                    </h2>
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                       {truncate(listing.description, 180)}
-                    </CardDescription>
-                  </CardHeader>
-
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-2 gap-3 text-sm">
-                      <div className="flex min-w-0 items-center gap-2 text-muted-foreground">
-                        <MapPin className="size-4 shrink-0" />
-                        <span className="truncate">{locationOf(listing)}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Clock3 className="size-4 shrink-0" />
-                        <span>{listing.duration_months} months</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between rounded-md border bg-secondary/40 px-3 py-2 text-sm">
-                      <span className="text-muted-foreground">Expected return</span>
-                      <span className="font-semibold">{expectedReturn(listing)}</span>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">
-                          {formatCurrency(listing.amount_raised)} raised
-                        </span>
-                        <span className="font-medium">
-                          {progress}% of {formatCurrency(listing.amount_requested, { compact: true })}
-                        </span>
-                      </div>
-                      <Progress value={progress} />
-                    </div>
-                  </CardContent>
-
-                  <CardFooter className="justify-between gap-3 border-t pt-4">
-                    <div className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                    </p>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
                       <Avatar
                         name={listing.profiles?.full_name}
                         src={listing.profiles?.avatar_url}
-                        className="size-6 text-[10px]"
+                        className="size-5 text-[9px]"
                       />
-                      <span className="truncate">
-                        {listing.profiles?.full_name ?? "Clover farmer"}
+                      <span className="truncate">{listing.profiles?.full_name ?? "Clover farmer"}</span>
+                    </div>
+                  </div>
+
+                  <dl className="grid grid-cols-3 gap-4 text-sm md:grid-cols-1 md:gap-3">
+                    <div>
+                      <dt className="text-[11px] uppercase tracking-widest text-muted-foreground">Return</dt>
+                      <dd className="mt-0.5 font-semibold">{expectedReturn(listing)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[11px] uppercase tracking-widest text-muted-foreground">Term</dt>
+                      <dd className="mt-0.5 flex items-center gap-1.5 font-semibold">
+                        <Clock3 className="size-3.5 text-muted-foreground" />
+                        {listing.duration_months} months
+                      </dd>
+                    </div>
+                    <div className="min-w-0">
+                      <dt className="text-[11px] uppercase tracking-widest text-muted-foreground">Location</dt>
+                      <dd className="mt-0.5 flex items-center gap-1.5 font-semibold">
+                        <MapPin className="size-3.5 shrink-0 text-muted-foreground" />
+                        <span className="truncate">{locationOf(listing)}</span>
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="space-y-3">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <span className="text-lg font-semibold tabular-nums">
+                        {formatCurrency(listing.amount_raised, { compact: true })}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {progress}% of {formatCurrency(listing.amount_requested, { compact: true })}
                       </span>
                     </div>
-                    <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium">
-                      View
-                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+                    <Progress value={progress} />
+                    <span className="inline-flex items-center gap-1.5 text-sm font-medium">
+                      View opportunity
+                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
                     </span>
-                  </CardFooter>
-                </Card>
-              </Link>
+                  </div>
+                </Link>
+              </li>
             );
           })}
-        </div>
+        </ul>
       ) : (
         <EmptyState
           className="mt-6"

@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLoader } from "@/components/layout/route-loader";
+import { safeNextPath } from "@/lib/auth-redirect";
 import { ArrowLeft, Loader2, Lock, Mail } from "lucide-react";
 import { CloverLogo } from "@/components/mobile/clover-logo";
 import { PillInput } from "@/components/mobile/pill-input";
@@ -16,6 +18,7 @@ type FieldErrors = Partial<Record<keyof FormValues, string>>;
 
 export function MobileSignIn() {
   const router = useRouter();
+  const { navigate } = useLoader();
   const { toast } = useToast();
   const [values, setValues] = React.useState<FormValues>({ email: "", password: "" });
   const [errors, setErrors] = React.useState<FieldErrors>({});
@@ -58,7 +61,8 @@ export function MobileSignIn() {
       }
 
       toast({ title: "Welcome back", description: "You're signed in to Clover.", variant: "success" });
-      router.push("/");
+      navigate();
+      router.push(safeNextPath(window.location.search));
       router.refresh();
     } catch (error) {
       toast({

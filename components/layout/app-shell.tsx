@@ -139,7 +139,7 @@ export function AppShell({
   const unreadCount = notifications.filter((item) => !item.read).length;
 
   return (
-    <div className="min-h-screen bg-transparent">
+    <div className="min-h-dvh bg-transparent">
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-black bg-transparent lg:flex">
         <div className="flex h-16 items-center justify-between border-b px-6">
           <Link href="/" className="flex items-center">
@@ -186,7 +186,7 @@ export function AppShell({
         </div>
       </aside>
 
-      <header className="header-blend sticky top-0 z-30 flex h-16 items-center justify-between px-4 lg:hidden">
+      <header className="header-blend sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between px-4 pt-[env(safe-area-inset-top)] lg:hidden">
         <Link href="/" aria-label="Clover home" className="flex items-center">
           <CloverLogo height={32} />
         </Link>
@@ -213,7 +213,7 @@ export function AppShell({
       </header>
 
       <div className="lg:pl-64">
-        <header className="header-blend sticky top-0 z-30 flex h-16 items-center justify-between gap-4 px-4 sm:px-6">
+        <header className="header-blend sticky top-0 z-30 flex h-16 items-center justify-between gap-4 px-4 sm:px-6 max-lg:hidden">
           <div className="flex items-center gap-4">
             <Link href="/" className="hidden shrink-0 items-center lg:flex">
               {/* eslint-disable-next-line @next/next/no-img-element */}

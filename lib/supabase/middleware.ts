@@ -44,7 +44,10 @@ export async function updateSession(request: NextRequest) {
     "/onboarding",
   ];
 
-  if (!user && protectedPaths.some((prefix) => path.startsWith(prefix))) {
+  // Viewing a single opportunity (/listings/<id>) requires an account.
+  const isOpportunityDetail = /^\/listings\/[^/]+\/?$/.test(path);
+
+  if (!user && (isOpportunityDetail || protectedPaths.some((prefix) => path.startsWith(prefix)))) {
     const url = request.nextUrl.clone();
     url.pathname = "/signin";
     url.searchParams.set("next", path);

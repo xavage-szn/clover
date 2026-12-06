@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLoader } from "@/components/layout/route-loader";
+import { safeNextPath } from "@/lib/auth-redirect";
 import { ArrowLeft, ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -16,6 +18,7 @@ type FieldErrors = Partial<Record<keyof FormValues, string>>;
 
 export function SignInForm() {
   const router = useRouter();
+  const { navigate } = useLoader();
   const { toast } = useToast();
   const [values, setValues] = React.useState<FormValues>({ email: "", password: "" });
   const [errors, setErrors] = React.useState<FieldErrors>({});
@@ -58,7 +61,8 @@ export function SignInForm() {
       }
 
       toast({ title: "Welcome back", description: "You're signed in to Clover.", variant: "success" });
-      router.push("/");
+      navigate();
+      router.push(safeNextPath(window.location.search));
       router.refresh();
     } catch (error) {
       toast({
@@ -72,8 +76,8 @@ export function SignInForm() {
   }
 
   return (
-    <main className="min-h-screen bg-transparent">
-      <div className="mx-auto flex min-h-screen w-full max-w-lg flex-col justify-center px-4 py-12 sm:px-6">
+    <main className="min-h-dvh bg-transparent">
+      <div className="mx-auto flex min-h-dvh w-full max-w-lg flex-col justify-center px-4 py-12 sm:px-6">
         <div className="animate-auth">
           <div className="mb-12 flex flex-col items-center text-center">
             <Link href="/" className="inline-flex">

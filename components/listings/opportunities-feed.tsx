@@ -4,14 +4,12 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowUpRight, MapPin, Search, Sprout } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Select } from "@/components/ui/select";
 import { LISTING_CATEGORIES } from "@/lib/constants";
-import { cn, formatCurrency, percent } from "@/lib/utils";
+import { formatCurrency, percent } from "@/lib/utils";
 import type { Listing } from "@/lib/types";
 
 export type FeedListing = Listing & {
@@ -83,66 +81,58 @@ export function OpportunitiesFeed({
           description="Try a different search or category."
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {filtered.map((listing, index) => {
+        <ul className="divide-y divide-black/15 border-y border-black/15">
+          {filtered.map((listing) => {
             const raised = percent(Number(listing.amount_raised), Number(listing.amount_requested));
             return (
-              <Card
-                key={listing.id}
-                className={cn(
-                  "animate-fade-up bg-white/50 backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:shadow-lg",
-                  index > 5 && "animation-delay-100"
-                )}
-              >
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <Badge variant="secondary">{listing.category}</Badge>
-                    <Badge variant={listing.funding_model === "equity" ? "default" : "outline"}>
-                      {listing.funding_model === "equity" ? "Equity" : "Fixed gain"}
-                    </Badge>
-                  </div>
-                  <CardTitle className="mt-3 line-clamp-2 text-lg leading-snug">
-                    <Link href={`/listings/${listing.id}`} className="hover:underline">
-                      {listing.title}
-                    </Link>
-                  </CardTitle>
-                  <p className="line-clamp-2 text-sm text-muted-foreground">{listing.description}</p>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                      <span className="text-lg font-semibold tabular-nums">
-                        {formatCurrency(listing.amount_raised)}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        of {formatCurrency(listing.amount_requested)}
-                      </span>
+              <li key={listing.id}>
+                <Link
+                  href={`/listings/${listing.id}`}
+                  className="group grid gap-4 px-2 py-6 transition-colors hover:bg-white/35 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-8"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge variant="secondary">{listing.category}</Badge>
+                      <Badge variant={listing.funding_model === "equity" ? "default" : "outline"}>
+                        {listing.funding_model === "equity" ? "Equity" : "Fixed gain"}
+                      </Badge>
                     </div>
-                    <Progress value={raised} />
+                    <h3 className="mt-3 line-clamp-2 text-lg font-semibold leading-snug group-hover:underline">
+                      {listing.title}
+                    </h3>
+                    <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{listing.description}</p>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="flex items-center gap-1">
-                      <MapPin className="size-3" />
+                  <div className="space-y-1.5 text-sm">
+                    <p className="flex items-center gap-1.5 text-muted-foreground">
+                      <MapPin className="size-3.5" />
                       {listing.location || listing.farmer?.state || "Nigeria"}
-                    </span>
-                    <span>
+                    </p>
+                    <p className="font-semibold">
                       {listing.funding_model === "equity"
                         ? `${listing.equity_offered ?? 0}% equity`
                         : `${listing.fixed_gain_rate ?? 0}% gain`}
-                      {" · "}
-                      {listing.duration_months} mo
+                      <span className="font-normal text-muted-foreground"> · {listing.duration_months} months</span>
+                    </p>
+                  </div>
+                  <div>
+                    <div className="mb-1.5 flex items-baseline justify-between gap-2">
+                      <span className="text-lg font-semibold tabular-nums">
+                        {formatCurrency(listing.amount_raised, { compact: true })}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        of {formatCurrency(listing.amount_requested, { compact: true })}
+                      </span>
+                    </div>
+                    <Progress value={raised} />
+                    <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium">
+                      View opportunity <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </span>
                   </div>
-                  <Button asChild variant="outline" className="w-full bg-white/50">
-                    <Link href={`/listings/${listing.id}`}>
-                      View opportunity <ArrowUpRight className="size-4" />
-                    </Link>
-                  </Button>
-                </CardContent>
-              </Card>
+                </Link>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </section>
   );

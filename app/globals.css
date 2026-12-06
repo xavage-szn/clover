@@ -72,9 +72,12 @@
   }
   html {
     scroll-behavior: smooth;
-    background-color: #ffffff;
+    /* Same tone as the aurora sky, so overscroll and browser chrome never flash white */
+    background-color: #eef9f2;
+    min-height: 100%;
   }
   body {
+    overflow-x: clip;
     background-color: transparent;
     color: hsl(var(--foreground));
     font-family: "Comfortaa", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -99,55 +102,99 @@
   }
 }
 
-/* White Aurora — soft, continuously morphing gradient field */
+/* Full-screen background: covers the whole device screen, including notch and home-indicator areas */
+.aurora-root {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  min-height: 100%;
+}
+
+/* Northern lights: soft green curtains. Positions are driven by random CSS variables set from JS. */
 .aurora-base {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(90% 80% at 12% 8%, #ffffff 0%, rgba(255, 255, 255, 0) 60%),
-    radial-gradient(85% 75% at 88% 92%, #f4fbf6 0%, rgba(244, 251, 246, 0) 65%),
-    linear-gradient(180deg, #ffffff 0%, #fdfffd 55%, #f8fcf9 100%);
+    radial-gradient(70% 55% at 50% 0%, rgba(187, 247, 220, 0.4) 0%, rgba(187, 247, 220, 0) 70%),
+    linear-gradient(180deg, #f3fbf7 0%, #eaf8f0 40%, #f4fbf7 75%, #fcfefd 100%);
 }
 
-.aurora-layer {
+.aurora-curtain,
+.aurora-glow {
+  --aurora-ms: 12000ms;
+  --aurora-x: 0%;
+  --aurora-y: 0%;
+  --aurora-skew: 0deg;
+  --aurora-sy: 1;
+  --aurora-o: 0.5;
+  opacity: var(--aurora-o);
+  transform: translate3d(var(--aurora-x), var(--aurora-y), 0) skewX(var(--aurora-skew)) scaleY(var(--aurora-sy));
+  transition:
+    transform var(--aurora-ms) cubic-bezier(0.45, 0.05, 0.35, 1),
+    opacity var(--aurora-ms) ease-in-out;
+  will-change: transform, opacity;
+}
+
+.aurora-curtain {
   position: absolute;
-  inset: -28%;
-  filter: blur(72px);
-  opacity: 0.62;
-  will-change: transform, opacity, border-radius;
-  transform: translate3d(0, 0, 0);
+  top: -12%;
+  left: -20%;
+  width: 140%;
+  height: 90%;
+  filter: blur(48px);
+  transform-origin: 50% 0%;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 50%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 24%, #000 50%, transparent 100%);
 }
 
-.aurora-layer-one {
-  border-radius: 58% 42% 61% 39% / 45% 56% 44% 55%;
-  background:
-    radial-gradient(45% 38% at 22% 28%, rgba(151, 214, 176, 0.55), transparent 72%),
-    radial-gradient(50% 42% at 68% 18%, rgba(205, 236, 214, 0.48), transparent 74%);
-  animation: aurora-flow-one 26s ease-in-out infinite alternate;
+.aurora-curtain-a {
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(110, 231, 183, 0) 0px,
+    rgba(110, 231, 183, 0.34) 80px,
+    rgba(74, 222, 160, 0.22) 130px,
+    rgba(167, 243, 208, 0.3) 190px,
+    rgba(110, 231, 183, 0) 280px
+  );
 }
 
-.aurora-layer-two {
-  border-radius: 44% 56% 38% 62% / 58% 42% 57% 43%;
-  background:
-    radial-gradient(48% 40% at 72% 62%, rgba(122, 196, 155, 0.42), transparent 75%),
-    radial-gradient(42% 36% at 28% 78%, rgba(222, 245, 228, 0.55), transparent 72%);
-  animation: aurora-flow-two 34s ease-in-out infinite alternate;
+.aurora-curtain-b {
+  top: -6%;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(94, 234, 212, 0) 0px,
+    rgba(94, 234, 212, 0.28) 100px,
+    rgba(110, 231, 160, 0.2) 170px,
+    rgba(167, 243, 230, 0.24) 240px,
+    rgba(94, 234, 212, 0) 360px
+  );
 }
 
-.aurora-layer-three {
-  border-radius: 62% 38% 47% 53% / 40% 60% 48% 52%;
-  background:
-    radial-gradient(44% 34% at 48% 48%, rgba(184, 228, 232, 0.36), transparent 76%),
-    radial-gradient(38% 30% at 82% 32%, rgba(167, 220, 187, 0.38), transparent 74%);
-  animation: aurora-flow-three 42s ease-in-out infinite alternate;
+.aurora-curtain-c {
+  top: 8%;
+  height: 80%;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(190, 242, 100, 0) 0px,
+    rgba(190, 242, 100, 0.18) 120px,
+    rgba(134, 239, 172, 0.26) 200px,
+    rgba(190, 242, 100, 0) 320px
+  );
 }
 
-.aurora-layer-four {
-  border-radius: 50% 50% 63% 37% / 55% 45% 52% 48%;
+.aurora-glow {
+  position: absolute;
+  inset: -20%;
+  filter: blur(70px);
   background:
-    radial-gradient(52% 40% at 18% 70%, rgba(226, 244, 231, 0.5), transparent 74%),
-    radial-gradient(40% 32% at 60% 84%, rgba(143, 205, 170, 0.32), transparent 76%);
-  animation: aurora-flow-four 48s ease-in-out infinite alternate;
+    radial-gradient(38% 30% at 25% 22%, rgba(110, 231, 183, 0.32), transparent 72%),
+    radial-gradient(34% 28% at 72% 14%, rgba(153, 246, 224, 0.3), transparent 72%),
+    radial-gradient(40% 30% at 55% 78%, rgba(167, 243, 208, 0.24), transparent 74%);
 }
 
 .aurora-veil {
@@ -155,89 +202,10 @@
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(255, 255, 255, 0.42) 50%,
-    rgba(255, 255, 255, 0.12) 100%
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.18) 55%,
+    rgba(255, 255, 255, 0.34) 100%
   );
-}
-
-@keyframes aurora-flow-one {
-  0% {
-    transform: translate3d(-9%, -5%, 0) scale(1.02) rotate(-3deg);
-    border-radius: 58% 42% 61% 39% / 45% 56% 44% 55%;
-    opacity: 0.48;
-  }
-  50% {
-    transform: translate3d(6%, 4%, 0) scale(1.14) rotate(4deg);
-    border-radius: 45% 55% 43% 57% / 58% 42% 59% 41%;
-    opacity: 0.66;
-  }
-  100% {
-    transform: translate3d(11%, -3%, 0) scale(1.06) rotate(1deg);
-    border-radius: 63% 37% 55% 45% / 40% 60% 47% 53%;
-    opacity: 0.52;
-  }
-}
-
-@keyframes aurora-flow-two {
-  0% {
-    transform: translate3d(8%, 6%, 0) scale(1.08) rotate(2deg);
-    border-radius: 44% 56% 38% 62% / 58% 42% 57% 43%;
-    opacity: 0.55;
-  }
-  50% {
-    transform: translate3d(-7%, -6%, 0) scale(1.18) rotate(-5deg);
-    border-radius: 57% 43% 62% 38% / 42% 58% 45% 55%;
-    opacity: 0.7;
-  }
-  100% {
-    transform: translate3d(-11%, 5%, 0) scale(1.03) rotate(3deg);
-    border-radius: 39% 61% 47% 53% / 61% 39% 56% 44%;
-    opacity: 0.5;
-  }
-}
-
-@keyframes aurora-flow-three {
-  0% {
-    transform: translate3d(3%, -8%, 0) scale(1.1) rotate(-2deg);
-    border-radius: 62% 38% 47% 53% / 40% 60% 48% 52%;
-    opacity: 0.42;
-  }
-  50% {
-    transform: translate3d(-8%, 7%, 0) scale(1.01) rotate(5deg);
-    border-radius: 47% 53% 61% 39% / 57% 43% 54% 46%;
-    opacity: 0.6;
-  }
-  100% {
-    transform: translate3d(9%, 2%, 0) scale(1.16) rotate(-4deg);
-    border-radius: 56% 44% 39% 61% / 45% 55% 60% 40%;
-    opacity: 0.46;
-  }
-}
-
-@keyframes aurora-flow-four {
-  0% {
-    transform: translate3d(-5%, 7%, 0) scale(1.04) rotate(4deg);
-    border-radius: 50% 50% 63% 37% / 55% 45% 52% 48%;
-    opacity: 0.5;
-  }
-  50% {
-    transform: translate3d(10%, -4%, 0) scale(1.2) rotate(-3deg);
-    border-radius: 64% 36% 42% 58% / 43% 57% 46% 54%;
-    opacity: 0.64;
-  }
-  100% {
-    transform: translate3d(-2%, -10%, 0) scale(1.08) rotate(2deg);
-    border-radius: 42% 58% 59% 41% / 60% 40% 51% 49%;
-    opacity: 0.48;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .aurora-layer {
-    animation: none !important;
-    opacity: 0.5;
-  }
 }
 
 .clover-logo {
@@ -265,8 +233,8 @@
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.96) 0%,
-    rgba(255, 255, 255, 0.9) 45%,
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(255, 255, 255, 0.55) 45%,
     rgba(255, 255, 255, 0) 100%
   );
   -webkit-backdrop-filter: blur(14px);
@@ -343,4 +311,93 @@
 }
 .animate-scale-in {
   animation: clover-scale-in 0.18s ease-out both;
+}
+
+@keyframes node-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+  100% { box-shadow: 0 0 0 16px rgba(16, 185, 129, 0); }
+}
+.node-pulse {
+  animation: node-pulse 1.5s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .node-pulse { animation: none; }
+}
+
+/* Testimonial marquee: starts at rest with the first quote in place, scrolls left after 5s, loops seamlessly */
+@property --marquee-fade {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+.marquee-viewport {
+  /* Edge to edge of the screen; the track's left padding lines the first quote up with the page content */
+  --marquee-pad: max(1.5rem, calc((100vw - 80rem) / 2 + 1.5rem));
+  position: relative;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 var(--marquee-fade), #000 80%, rgba(0, 0, 0, 0.35) 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 var(--marquee-fade), #000 80%, rgba(0, 0, 0, 0.35) 94%, transparent 100%);
+  animation: marquee-fade-in 1.4s ease-out 5s both;
+}
+.marquee-track {
+  padding-left: var(--marquee-pad);
+  animation: marquee-left 60s linear 5s infinite;
+  will-change: transform;
+}
+@keyframes marquee-left {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(-50% + var(--marquee-pad) / 2), 0, 0); }
+}
+@keyframes marquee-fade-in {
+  from { --marquee-fade: 0%; }
+  to { --marquee-fade: 20%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-viewport { animation: none; --marquee-fade: 20%; }
+  .marquee-track { animation: none; }
+}
+
+/* Route loader: logo rises into the center, the V sprouts and sways, then the logo sinks into the background */
+.loader-logo-in { animation: loader-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both; }
+.loader-logo-out { animation: loader-sink 0.6s cubic-bezier(0.55, 0, 0.8, 0.4) both; }
+
+@keyframes loader-rise {
+  from { opacity: 0; transform: translateY(44px) scale(0.97); filter: blur(10px); }
+  to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+}
+@keyframes loader-sink {
+  from { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  to { opacity: 0; transform: translateY(48px) scale(0.97); filter: blur(8px); }
+}
+
+/* The V: masked by the sprout artwork so a green light can travel through it */
+.loader-v {
+  -webkit-mask: url(/clover-sprout.png) center / 100% 100% no-repeat;
+  mask: url(/clover-sprout.png) center / 100% 100% no-repeat;
+  background: linear-gradient(105deg, #0a0a0a 0%, #0a0a0a 38%, #10b981 50%, #0a0a0a 62%, #0a0a0a 100%);
+  background-size: 260% 100%;
+  transform-origin: 59.3% 96.3%;
+  animation:
+    loader-v-grow 0.95s cubic-bezier(0.34, 1.4, 0.5, 1) 0.35s both,
+    loader-v-sway 2.4s ease-in-out 1.3s infinite,
+    loader-v-shine 2.2s linear 1.2s infinite;
+}
+@keyframes loader-v-grow {
+  from { opacity: 0; transform: scale(0.35) rotate(-6deg); clip-path: inset(100% -30% 0 -30%); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: scale(1) rotate(0deg); clip-path: inset(-30% -30% 0 -30%); }
+}
+@keyframes loader-v-sway {
+  0%, 100% { transform: rotate(-2.5deg) scale(1); }
+  50% { transform: rotate(3deg) scale(1.04); }
+}
+@keyframes loader-v-shine {
+  from { background-position: 130% 0; }
+  to { background-position: -30% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader-v { animation: none; background: #0a0a0a; }
+  .loader-logo-in, .loader-logo-out { animation-duration: 0.01s; }
 }

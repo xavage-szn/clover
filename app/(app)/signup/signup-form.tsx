@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useLoader } from "@/components/layout/route-loader";
 import {
   ArrowLeft,
   ArrowRight,
@@ -111,6 +112,7 @@ const ROLE_OPTIONS = [
 
 export function SignUpForm() {
   const router = useRouter();
+  const { navigate } = useLoader();
   const { toast } = useToast();
   const [step, setStep] = React.useState<1 | 2>(1);
   const [values, setValues] = React.useState<FormValues>(initialValues);
@@ -225,6 +227,7 @@ export function SignUpForm() {
       }
 
       toast({ title: "Welcome to Clover", description: "Your account is ready.", variant: "success" });
+      navigate();
       router.push("/");
       router.refresh();
     } catch (error) {
@@ -239,8 +242,8 @@ export function SignUpForm() {
   }
 
   return (
-    <main className="min-h-screen bg-transparent">
-      <div className="mx-auto flex min-h-screen w-full max-w-3xl flex-col justify-center px-4 py-12 sm:px-6">
+    <main className="min-h-dvh bg-transparent">
+      <div className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col justify-center px-4 py-12 sm:px-6">
         <div className="mb-10 flex flex-col items-center text-center">
           <Link href="/" className="inline-flex">
             {/* eslint-disable-next-line @next/next/no-img-element */}

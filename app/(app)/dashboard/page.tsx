@@ -9,7 +9,7 @@ import {
   Vote,
   Wallet as WalletIcon,
 } from "lucide-react";
-import { MobileDashboard, type DashboardInvestment } from "@/components/mobile/mobile-dashboard";
+import { MobileDashboard, type DashboardInvestment, type DashboardOpportunity } from "@/components/mobile/mobile-dashboard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -58,6 +58,40 @@ export default async function DashboardPage() {
         .limit(5),
     ]);
 
+  const { data: openListings } = await supabase
+    .from("listings")
+    .select("id, title, category, location, amount_raised, amount_requested, image_urls, funding_model, equity_offered, fixed_gain_rate")
+    .eq("status", "active")
+    .neq("farmer_id", profile.id)
+    .order("created_at", { ascending: false })
+    .limit(6);
+  const mobileOpportunities: DashboardOpportunity[] = (
+    (openListings ?? []) as unknown as {
+      id: string;
+      title: string;
+      category: string;
+      location: string | null;
+      amount_raised: number;
+      amount_requested: number;
+      image_urls: string[] | null;
+      funding_model: "equity" | "fixed_gain";
+      equity_offered: number | null;
+      fixed_gain_rate: number | null;
+    }[]
+  ).map((item) => ({
+    id: item.id,
+    name: item.title,
+    category: item.category,
+    location: item.location ?? "Nigeria",
+    raised: Number(item.amount_raised),
+    target: Number(item.amount_requested),
+    image: item.image_urls?.[0] ?? null,
+    returnLabel:
+      item.funding_model === "equity"
+        ? `${item.equity_offered ?? 0}% equity`
+        : `${item.fixed_gain_rate ?? 0}% gain`,
+  }));
+
   const wallet = walletResult.data as unknown as Wallet | null;
   const listings = (listingsResult.data ?? []) as unknown as Listing[];
   const investmentRows = (investmentsResult.data ?? []) as unknown as (Investment & {
@@ -90,6 +124,7 @@ export default async function DashboardPage() {
           balance={balance}
           firstName={profile.full_name.split(" ")[0]}
           investments={mobileInvestments}
+          opportunities={mobileOpportunities}
         />
       </div>
 

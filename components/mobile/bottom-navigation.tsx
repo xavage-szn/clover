@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 type Tab = { href: string; label: string; icon: LucideIcon; match: (path: string) => boolean };
 
 const TABS: Tab[] = [
-  { href: "/", label: "Home", icon: Home, match: (path) => path === "/" || path.startsWith("/dashboard") },
+  { href: "/dashboard", label: "Home", icon: Home, match: (path) => path === "/" || path.startsWith("/dashboard") },
   { href: "/listings", label: "Invest", icon: Sprout, match: (path) => path.startsWith("/listings") || path.startsWith("/invest") },
   { href: "/portfolio", label: "Portfolio", icon: BarChart3, match: (path) => path.startsWith("/portfolio") },
 ];

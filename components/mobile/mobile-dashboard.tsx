@@ -21,6 +21,17 @@ export type DashboardInvestment = {
   demo?: boolean;
 };
 
+export type DashboardOpportunity = {
+  id: string;
+  name: string;
+  category: string;
+  location: string;
+  raised: number;
+  target: number;
+  image: string | null;
+  returnLabel: string;
+};
+
 const shortcuts: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/invest", label: "Farm Projects", icon: Sprout },
   { href: "/profile", label: "Invite Friends", icon: UserPlus },
@@ -43,10 +54,12 @@ export function MobileDashboard({
   balance,
   firstName,
   investments = [],
+  opportunities = [],
 }: {
   balance: number;
   firstName: string;
   investments?: DashboardInvestment[];
+  opportunities?: DashboardOpportunity[];
 }) {
   const router = useRouter();
 
@@ -162,46 +175,68 @@ export function MobileDashboard({
       </section>
 
       <section className="mt-8">
-        <SectionHeading title="Market Opportunities" href="/invest" />
+        <SectionHeading title="Investment opportunities" href="/listings" />
         <div className="mt-3 space-y-3">
-          {MOCK_OPPORTUNITIES.slice(0, 2).map((opportunity) => (
-            <article
-              key={opportunity.id}
-              className="rounded-3xl border border-black/5 bg-white/80 p-4 shadow-[0_10px_28px_rgba(16,80,48,0.07)]"
-            >
-              <div className="flex gap-3">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={opportunity.image}
-                  alt={opportunity.name}
-                  className="size-16 shrink-0 rounded-2xl object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700">
-                    Demo
-                  </span>
-                  <p className="mt-1 truncate text-sm font-bold text-foreground">{opportunity.name}</p>
-                  <p className="mt-0.5 truncate text-[11px] text-slate-500">
-                    {opportunity.category} · {opportunity.location}
-                  </p>
+          {(opportunities.length > 0
+            ? opportunities
+            : MOCK_OPPORTUNITIES.slice(0, 2).map((item) => ({
+                id: item.id,
+                name: item.name,
+                category: item.category,
+                location: item.location,
+                raised: item.raised,
+                target: item.target,
+                image: item.image,
+                returnLabel: `${item.ownership} equity`,
+              }))
+          ).map((opportunity) => {
+            const progress = percent(opportunity.raised, opportunity.target);
+            return (
+              <article
+                key={opportunity.id}
+                className="rounded-3xl border border-black/5 bg-white/80 p-4 shadow-[0_10px_28px_rgba(16,80,48,0.07)]"
+              >
+                <div className="flex gap-3">
+                  {opportunity.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={opportunity.image} alt="" className="size-16 shrink-0 rounded-2xl object-cover" />
+                  ) : (
+                    <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-700">
+                      <Sprout className="size-7" strokeWidth={1.6} />
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <span className="inline-flex rounded-full bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700">
+                      {opportunity.returnLabel}
+                    </span>
+                    <p className="mt-1 truncate text-sm font-bold text-foreground">{opportunity.name}</p>
+                    <p className="mt-0.5 truncate text-[11px] text-slate-500">
+                      {opportunity.category} · {opportunity.location}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-[10px] text-slate-400">Raised so far</p>
-                  <p className="text-sm font-bold tabular-nums text-foreground">
-                    {formatCurrency(opportunity.raised, { compact: true })}
-                  </p>
+                <div className="mt-3">
+                  <InvestmentProgressBar value={progress} />
                 </div>
-                <Link
-                  href={`/invest/${opportunity.id}`}
-                  className="rounded-full bg-emerald-600 px-6 py-2.5 text-xs font-semibold text-white shadow-[0_8px_18px_rgba(16,124,65,0.25)] transition-transform active:scale-95"
-                >
-                  Invest
-                </Link>
-              </div>
-            </article>
-          ))}
+                <div className="mt-3 flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-[10px] text-slate-400">
+                      Raised · {progress}% of {formatCurrency(opportunity.target, { compact: true })}
+                    </p>
+                    <p className="text-sm font-bold tabular-nums text-foreground">
+                      {formatCurrency(opportunity.raised, { compact: true })}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/listings/${opportunity.id}`}
+                    className="rounded-full bg-emerald-600 px-6 py-2.5 text-xs font-semibold text-white shadow-[0_8px_18px_rgba(16,124,65,0.25)] transition-transform active:scale-95"
+                  >
+                    Invest
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </section>
     </div>

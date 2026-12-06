@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
 import { BalanceCard } from "@/components/portfolio/balance-card";
+import { VirtualCard } from "@/components/portfolio/virtual-card";
 import { PortfolioAnalytics } from "@/components/portfolio/portfolio-analytics";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getCardDetails } from "@/lib/card";
@@ -199,10 +200,12 @@ export default async function PortfolioPage({
         </div>
       ) : null}
 
+      {/* On phones the card stays pinned under the top bar while the rest of the page scrolls beneath it */}
+      <div className="header-blend relative z-20 -mx-4 px-4 pb-3 pt-1 max-lg:sticky max-lg:top-[calc(4rem+env(safe-area-inset-top))] lg:mx-auto lg:max-w-xl lg:px-0">
+        <VirtualCard holder={profile.full_name} last4={card.last4} expiry={card.expiry} />
+      </div>
+
       <BalanceCard
-        holder={profile.full_name}
-        cardTail={card.last4}
-        expiry={card.expiry}
         total={totalBalance}
         available={available}
         invested={isFarmer ? raisedTotal : activeInvestedTotal}

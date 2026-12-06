@@ -1,24 +1,17 @@
 import { Lock, TrendingUp, Wallet } from "lucide-react";
 import { BalanceReveal } from "@/components/portfolio/balance-reveal";
-import { VirtualCard } from "@/components/portfolio/virtual-card";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
 /** The total balance, a flip-over virtual debit card, and the money split listed beneath. */
 export function BalanceCard({
-  holder,
-  cardTail,
-  expiry,
   total,
   available,
   invested,
   escrow,
   investedLabel,
 }: {
-  holder: string;
-  cardTail: string;
-  expiry: string;
   total: number;
   available: number;
   invested: number;
@@ -33,8 +26,6 @@ export function BalanceCard({
 
   return (
     <section aria-label="Balance" className="mx-auto w-full max-w-xl">
-      <VirtualCard holder={holder} last4={cardTail} expiry={expiry} />
-
       <BalanceReveal total={total} />
 
       {/* Breakdown under the card */}

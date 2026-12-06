@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { Bot, Gauge, Timer } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FloodForm, LimitsForm } from "@/components/admin/simulation-panels";
+import { SimulationHealth } from "@/components/admin/simulation-health";
 import { SimControls } from "@/components/simulation/sim-controls";
 import { loadPlatformSettings } from "@/lib/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -28,6 +29,7 @@ export default async function AdminSimulationPage() {
 
   return (
     <div className="space-y-6">
+      <SimulationHealth />
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">

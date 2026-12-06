@@ -11,6 +11,11 @@
  * disputes and transactions are reused instead of duplicated.
  */
 
+// Retired: demo data is no longer seeded. The simulation bots create every farmer, investor, opportunity,
+// investment, vote and payout, so the numbers you see are the numbers the platform produced.
+console.log("The demo seed is retired. Start the app: the bots create all data on their own.");
+process.exit(0);
+
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

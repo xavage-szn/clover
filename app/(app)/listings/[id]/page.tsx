@@ -18,14 +18,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { getDemoListing } from "@/lib/mock/explore-listings";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
+import { Countdown } from "@/components/simulation/countdown";
 import type { DisbursementRequest, Investment, ListingWithFarmer, PoolEvent } from "@/lib/types";
 import { formatCurrency, formatDate, formatRuntime, percent } from "@/lib/utils";
 import { BotBadge } from "@/components/offers/bot-watcher";
 import { ReviewPanel, type ReviewRow } from "@/components/reviews/review-panel";
 import { ProjectDashboard, type RequestWithTally } from "@/components/simulation/project-dashboard";
-import { withBotFlag } from "@/lib/bots";
+import { isBotEmail, withBotFlag } from "@/lib/bots";
 import { fundingLabel, isRunning, returnLabel } from "@/lib/listing-meta";
 import { loadPlatformSettings } from "@/lib/settings";
 import { OfferForm } from "./offer-form";
@@ -42,6 +44,8 @@ type InvestorRow = {
   amount: number;
   units: number;
   unit_price: number | null;
+  stake_pct: number | null;
+  is_bot?: boolean;
   dividends_received: number;
   settled_amount: number | null;
   status: Investment["status"];
@@ -57,23 +61,30 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
     .eq("id", params.id)
     .maybeSingle();
 
-  let listing = (data ? withBotFlag(data as unknown as ListingWithFarmer & { profiles: { email?: string | null } | null }) : null) as unknown as ListingWithFarmer | null;
+  const listing = (data ? withBotFlag(data as unknown as ListingWithFarmer & { profiles: { email?: string | null } | null }) : null) as unknown as ListingWithFarmer | null;
   let investors: InvestorRow[] = [];
   let events: PoolEvent[] = [];
   let requests: RequestWithTally[] = [];
   let reviewRows: ReviewRow[] = [];
-  // Demo opportunities that are not in the database yet still open as display-only pages.
-  const demo = listing ? null : getDemoListing(params.id);
-  if (!listing) listing = demo;
   if (!listing) notFound();
 
   if (data) {
-    const { data: investmentsData } = await supabase
+    // Names come from the server, so everyone sees who invested what, whatever the profile privacy rules say.
+    const adminDb = createAdminClient() as unknown as SupabaseClient;
+    const { data: investmentsData } = await adminDb
       .from("investments")
-      .select("id, investor_id, amount, units, unit_price, dividends_received, settled_amount, status, created_at, profiles(id, full_name)")
+      .select("id, investor_id, amount, units, unit_price, stake_pct, dividends_received, settled_amount, status, created_at, profiles(id, full_name, email)")
       .eq("listing_id", listing.id)
       .order("created_at", { ascending: false });
-    investors = ((investmentsData ?? []) as unknown as InvestorRow[]).filter((row) => row.status !== "cancelled");
+    investors = ((investmentsData ?? []) as unknown as (Omit<InvestorRow, "profiles"> & {
+      profiles: { id: string; full_name: string; email: string | null } | null;
+    })[])
+      .filter((row) => row.status !== "cancelled")
+      .map((row) => ({
+        ...row,
+        is_bot: isBotEmail(row.profiles?.email),
+        profiles: row.profiles ? { id: row.profiles.id, full_name: row.profiles.full_name } : null,
+      }));
 
     if (isRunning(listing.status)) {
       const [eventsResult, requestsResult] = await Promise.all([
@@ -131,12 +142,16 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
         : (Number(listing.amount_requested) * limits.max_investor_share_pct) / 100 - heldByMe
     )
   );
-  const running = !demo && isRunning(listing.status);
+  const isEquity = listing.funding_model === "equity";
+  const stakeOffered = Number(listing.equity_offered ?? 0);
+  const stakeSold = Number(listing.stake_sold ?? 0);
+  const stakeLeft = Math.max(0, stakeOffered - stakeSold);
+  const running = isRunning(listing.status);
   const isOwner = user?.id === listing.farmer_id;
   const reviewPhase: "during" | "after" | null =
     listing.status === "matured" ? "after" : ["active", "in_progress", "funded"].includes(listing.status) ? "during" : null;
   const holdsInvestment = Boolean(user && investors.some((row) => row.investor_id === user.id));
-  const canReview = !demo && reviewPhase !== null && (isOwner || holdsInvestment);
+  const canReview = reviewPhase !== null && (isOwner || holdsInvestment);
   const myReview = user
     ? ((reviewRows as unknown as (ReviewRow & { reviewer_id: string })[]).find(
         (row) => row.reviewer_id === user.id && row.phase === reviewPhase
@@ -222,11 +237,41 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
               <Progress value={progress} className="mt-3 h-2.5" />
               <p className="mt-2 text-xs text-muted-foreground">
                 {Math.max(0, listing.amount_requested - listing.amount_raised) > 0
-                  ? `${formatCurrency(Math.max(0, listing.amount_requested - listing.amount_raised))} still needed${listing.funding_ends_at && listing.status === "active" ? ` · raise closes ${formatDate(listing.funding_ends_at, { hour: "numeric", minute: "2-digit" })}` : ""}`
+                  ? `${formatCurrency(Math.max(0, listing.amount_requested - listing.amount_raised))} still needed`
                   : "Funding target reached"}
               </p>
+              {listing.status === "active" && listing.funding_ends_at ? (
+                <p className="mt-1 text-xs font-medium text-emerald-700">
+                  <Countdown to={listing.funding_ends_at} prefix="Funding window closes in" closedLabel="Window closing" />
+                </p>
+              ) : null}
+              {listing.status === "in_progress" && Number(listing.amount_raised) < Number(listing.amount_requested) ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  The funding window closed with {formatCurrency(listing.amount_raised)} raised, so the project started with what was funded.
+                </p>
+              ) : null}
             </CardContent>
           </Card>
+
+          {isEquity && stakeOffered > 0 ? (
+            <Card>
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium">Stake sold</span>
+                  <span className="text-muted-foreground">
+                    {stakeSold.toLocaleString("en-NG", { maximumFractionDigits: 2 })}% of {stakeOffered}% on offer
+                  </span>
+                </div>
+                <Progress value={percent(stakeSold, stakeOffered)} className="mt-3 h-2.5" />
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  {stakeLeft > 0.0005
+                    ? `${stakeLeft.toLocaleString("en-NG", { maximumFractionDigits: 2 })}% is still for sale. `
+                    : "All of the stake is sold. "}
+                  At completion each investor receives their money back plus their stake percentage of it. For example, ₦50,000 for a 30% stake pays ₦65,000.
+                </p>
+              </CardContent>
+            </Card>
+          ) : null}
 
           {running ? (
             <ProjectDashboard
@@ -239,7 +284,7 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
             />
           ) : null}
 
-          {!demo ? (
+          {(
             <ReviewPanel
               listingId={listing.id}
               canReview={canReview}
@@ -256,7 +301,7 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
                       : null
               }
             />
-          ) : null}
+          )}
 
           <Card>
             <CardHeader>
@@ -321,12 +366,17 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
                       <div className="flex min-w-0 items-center gap-3">
                         <Avatar name={name} className="size-9" />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">{name}</p>
+                          <p className="truncate text-sm font-medium">
+                            {name}
+                            {investor.is_bot ? <BotBadge /> : null}
+                          </p>
                           <p className="text-xs text-muted-foreground">
                             Invested {formatDate(investor.created_at)}
-                            {listing.funding_model !== "fixed_gain" && Number(investor.units) > 0
-                              ? ` · ${Number(investor.units).toLocaleString("en-NG")} ${listing.funding_model === "shares" ? "shares" : "units"}`
-                              : ""}
+                            {isEquity && investor.stake_pct !== null
+                              ? ` · ${Number(investor.stake_pct).toLocaleString("en-NG", { maximumFractionDigits: 2 })}% stake`
+                              : listing.funding_model === "shares" && Number(investor.units) > 0
+                                ? ` · ${Number(investor.units).toLocaleString("en-NG")} shares`
+                                : ""}
                           </p>
                         </div>
                       </div>
@@ -349,31 +399,16 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
         </div>
 
         <aside className="lg:sticky lg:top-6 lg:self-start">
-          {demo ? (
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">Demo opportunity</CardTitle>
-                <CardDescription>
-                  This is an illustrative listing used to show how the marketplace looks. It cannot
-                  receive offers.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button asChild className="w-full">
-                  <Link href="/listings">Browse live opportunities</Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ) : running ? (
+          {running ? (
             <Card className="border-emerald-200 bg-emerald-50/60">
               <CardHeader>
                 <CardTitle className="text-base">
-                  {listing.status === "matured" ? "Project matured" : "Raise complete"}
+                  {listing.status === "matured" ? "Project matured" : "Funding closed"}
                 </CardTitle>
                 <CardDescription>
                   {listing.status === "matured"
                     ? "This project has been settled. Browse other opportunities to keep investing."
-                    : "This project is fully funded and no longer takes offers. Investors vote on how funds are used."}
+                    : "The raise is over and the project is running. It no longer takes offers. Investors vote on how the funds are used."}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
@@ -401,6 +436,7 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
               sharePrice={listing.share_price}
               amountRequested={listing.amount_requested}
               amountRaised={listing.amount_raised}
+              stakeSold={stakeSold}
               investorLimitPct={limits.max_investor_share_pct}
               allowance={allowance}
               farmerName={listing.profiles?.full_name ?? "the farmer"}

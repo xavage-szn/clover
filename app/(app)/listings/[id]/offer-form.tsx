@@ -36,6 +36,8 @@ export type OfferFormProps = {
   sharePrice: number;
   amountRequested: number;
   amountRaised: number;
+  /** Equity only: the stake already sold, in percent. */
+  stakeSold: number;
   /** The most one investor can hold in this project, as a percent of its ask. */
   investorLimitPct: number;
   /** What this investor can still add, after the project's remaining need and their own limit. */
@@ -56,6 +58,7 @@ export function OfferForm({
   sharePrice,
   amountRequested,
   amountRaised,
+  stakeSold,
   investorLimitPct,
   allowance,
   farmerName,
@@ -64,7 +67,8 @@ export function OfferForm({
   const { toast } = useToast();
 
   const [amount, setAmount] = React.useState("");
-  const [equity, setEquity] = React.useState(equityOffered === null ? "" : String(equityOffered));
+  const [equity, setEquity] = React.useState("");
+  const [stakeTouched, setStakeTouched] = React.useState(false);
   const [gain, setGain] = React.useState(fixedGainRate === null ? "" : String(fixedGainRate));
   const [message, setMessage] = React.useState("");
   const [errors, setErrors] = React.useState<Record<string, string>>({});
@@ -73,7 +77,21 @@ export function OfferForm({
   const stillNeeded = Math.max(0, amountRequested - amountRaised);
   const limited = investorLimitPct < 100;
   // The most this investor can offer: what the project still needs, or their own share limit.
-  const remaining = Math.max(0, Math.min(stillNeeded, allowance));
+  const totalStake = equityOffered ?? 0;
+  const stakeLeft = Math.max(0, totalStake - stakeSold);
+  // Equity can also run out of stake before it runs out of money.
+  const stakeMoneyLeft = fundingModel === "equity" && totalStake > 0 ? (stakeLeft / totalStake) * amountRequested : Number.POSITIVE_INFINITY;
+  const remaining = Math.max(0, Math.min(stillNeeded, allowance, stakeMoneyLeft));
+  // Straight pro-rata stake for the amount typed, until the investor asks for something different.
+  const proRataStake =
+    fundingModel === "equity" && amountRequested > 0 && Number(amount) > 0
+      ? Math.round((Math.min(Number(amount), remaining || Number(amount)) / amountRequested) * totalStake * 1000) / 1000
+      : 0;
+  const stakeValue = stakeTouched ? equity : proRataStake > 0 ? String(proRataStake) : "";
+  const returnIfAgreed =
+    fundingModel === "equity" && Number(amount) > 0 && Number(stakeValue) > 0
+      ? Number(amount) * (1 + Number(stakeValue) / 100)
+      : 0;
   const shareCount = Number(amount) > 0 && sharePrice > 0 ? Math.min(Number(amount), remaining) / sharePrice : 0;
 
   const requestedTerms = [
@@ -81,7 +99,7 @@ export function OfferForm({
     fundingModel === "shares"
       ? `${formatCurrency(sharePrice)} per share, dividends on profit`
       : fundingModel === "equity"
-        ? `${equityOffered ?? 0}% equity`
+        ? `${totalStake}% stake for ${formatCurrency(amountRequested)} (${stakeLeft}% left)`
         : `${fixedGainRate ?? 0}% loan gain`,
     `runs ${formatRuntime(durationMinutes)}`,
   ].join(" · ");
@@ -102,18 +120,25 @@ export function OfferForm({
     const parsed = offerSchema.safeParse({
       listing_id: listingId,
       amount,
-      equity_offered: fundingModel === "equity" ? equity : null,
+      equity_offered: fundingModel === "equity" ? stakeValue : null,
       fixed_gain_rate: fundingModel === "fixed_gain" ? gain : null,
       duration_months: durationMonths,
       message,
     });
+
+    if (parsed.success && fundingModel === "equity" && Number(parsed.data.equity_offered ?? 0) > stakeLeft + 0.0005) {
+      setErrors({ equity_offered: `Only ${stakeLeft}% of the stake is left to sell.` });
+      return;
+    }
 
     if (parsed.success && parsed.data.amount > remaining + 0.01) {
       setErrors({
         amount:
           allowance < stillNeeded
             ? `One investor can hold at most ${investorLimitPct}% of a project. You can offer up to ${formatCurrency(remaining)}.`
-            : `This project only needs ${formatCurrency(remaining)} more.`,
+            : fundingModel === "equity" && stakeMoneyLeft < stillNeeded
+              ? `Only ${stakeLeft}% of the stake is left, which is ${formatCurrency(remaining)} at the asking price.`
+              : `This project only needs ${formatCurrency(remaining)} more.`,
       });
       return;
     }
@@ -263,7 +288,7 @@ export function OfferForm({
             hint={
               fundingModel === "shares" && shareCount > 0
                 ? `About ${shareCount.toLocaleString("en-NG", { maximumFractionDigits: 2 })} shares. Up to ${formatCurrency(remaining)}.`
-                : `Minimum ${formatCurrency(1000)}. Up to ${formatCurrency(remaining)}${limited ? ` (one investor can hold at most ${investorLimitPct}% of the ask)` : ""}.`
+                : `Minimum ${formatCurrency(1000)}. Up to ${formatCurrency(remaining)}${limited ? ` (one investor can hold at most ${investorLimitPct}% of what is for sale)` : ""}.`
             }
           >
             <div className="relative">
@@ -296,21 +321,28 @@ export function OfferForm({
             <div className="grid gap-4">
               {fundingModel === "equity" ? (
                 <FormField
-                  label="Equity you want (%)"
+                  label="Stake you want for this amount (%)"
                   htmlFor="offer-equity"
                   required
                   error={errors.equity_offered}
-                  hint={`Farmer asked for ${equityOffered ?? 0}%. Equity holders do not receive dividends.`}
+                  hint={`The farmer sells ${totalStake}% for ${formatCurrency(amountRequested)}, ${stakeLeft}% is left. ${
+                    proRataStake > 0 ? `The proportional stake for your amount is ${proRataStake}%. ` : ""
+                  }${
+                    returnIfAgreed > 0
+                      ? `If agreed you receive ${formatCurrency(returnIfAgreed)} when the project completes: your money plus ${stakeValue}% of it.`
+                      : "At completion you receive your money back plus the stake percentage of it."
+                  }`}
                 >
                   <Input
                     id="offer-equity"
                     type="number"
-                    min={1}
-                    max={80}
-                    step={0.5}
-                    value={equity}
+                    min={0.1}
+                    max={stakeLeft || 80}
+                    step={0.1}
+                    value={stakeValue}
                     onChange={(event) => {
                       setEquity(event.target.value);
+                      setStakeTouched(true);
                       clearField("equity_offered");
                     }}
                     aria-invalid={Boolean(errors.equity_offered)}

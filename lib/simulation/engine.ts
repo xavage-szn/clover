@@ -188,7 +188,7 @@ async function expireUnfilled(db: Db) {
     ((data ?? []) as Row[]).map((row) => rpc(db, "expire_unfilled_listing", { p_listing_id: row.id }))
   );
   const done = results.filter((result) => result.status === "fulfilled").length;
-  return done > 0 ? `Closed ${done} unfilled raise${done === 1 ? "" : "s"} and refunded investors` : null;
+  return done > 0 ? `${done} funding window${done === 1 ? "" : "s"} closed: funded projects started, empty ones closed` : null;
 }
 
 /** Keeps the demo moving: farmer listings are published shortly after submission. */
@@ -247,17 +247,20 @@ async function spawnListing(db: Db, farmers: Bot[], ignoreCap = false) {
 async function botInvest(db: Db, investors: Bot[]) {
   const { data } = await db
     .from("listings")
-    .select("id, title, farmer_id, amount_requested, amount_raised, funding_ends_at, created_at")
+    .select("id, title, farmer_id, funding_model, amount_requested, amount_raised, equity_offered, stake_sold, funding_ends_at, created_at")
     .eq("status", "active");
-  const listings = ((data ?? []) as Row[]).filter(
-    (row) => Number(row.amount_requested) - Number(row.amount_raised) >= 1
-  );
+  const listings = ((data ?? []) as Row[]).filter((row) => {
+    if (Number(row.amount_requested) - Number(row.amount_raised) < 1) return false;
+    // An equity raise with no stake left to sell is finished, whatever money is still open.
+    if (row.funding_model === "equity" && Number(row.equity_offered ?? 0) - Number(row.stake_sold ?? 0) < 0.5) return false;
+    return true;
+  });
   if (listings.length === 0) return null;
 
   // Bots lean towards projects that still need the most money and are closest to their deadline.
   const weighted = listings.map((row) => {
     const need = 1 - Number(row.amount_raised) / Number(row.amount_requested);
-    const end = row.funding_ends_at ? new Date(row.funding_ends_at).getTime() : Date.now() + 3_600_000;
+    const end = row.funding_ends_at ? new Date(row.funding_ends_at).getTime() : Date.now() + 600_000;
     const start = new Date(row.created_at).getTime();
     const used = Math.min(1, Math.max(0, (Date.now() - start) / Math.max(1, end - start)));
     return { row, weight: 0.2 + need * 2 + used };
@@ -277,6 +280,9 @@ async function botInvest(db: Db, investors: Bot[]) {
   const requested = Number(listing.amount_requested);
   const remaining = requested - Number(listing.amount_raised);
   const cap = Math.round((requested * limits.max_investor_share_pct) / 100);
+  const isEquity = listing.funding_model === "equity";
+  const offered = Number(listing.equity_offered ?? 0);
+  const stakeLeft = isEquity ? Math.max(0, offered - Number(listing.stake_sold ?? 0)) : 0;
 
   const { data: holders } = await db
     .from("investments")
@@ -293,8 +299,22 @@ async function botInvest(db: Db, investors: Bot[]) {
 
   // A bot puts in 10% to 40% of the ask, never more than its own limit or what the raise still needs.
   const wanted = Math.max(1000, round(requested * between(0.1, 0.4), 1000));
-  const amount = Math.min(wanted, allowance, remaining);
-  if (amount < 1) return null;
+  let amount = Math.min(wanted, allowance, remaining);
+  let stake: number | undefined;
+
+  if (isEquity && offered > 0) {
+    // Fair price is the proportional stake. Some bots negotiate a slightly better or worse deal.
+    const fair = (amount / requested) * offered;
+    stake = Math.round(fair * (Math.random() < 0.45 ? between(0.8, 1.25) : 1) * 2) / 2;
+    if (stake < 0.5) stake = 0.5;
+    if (stake > stakeLeft) {
+      // Only a smaller deal fits: buy exactly the stake that is left, at the same price per percent.
+      stake = Math.floor(stakeLeft * 2) / 2;
+      if (stake < 0.5) return null;
+      amount = Math.min(amount, round((stake / offered) * requested, 1000) || amount);
+    }
+  }
+  if (amount < 1000) return null;
 
   await topUpInvestors(db, [investor]);
   const taken = await rpc(db, "apply_investment", {
@@ -302,9 +322,10 @@ async function botInvest(db: Db, investors: Bot[]) {
     p_investor_id: investor.id,
     p_amount: amount,
     p_debit: true,
+    ...(stake !== undefined ? { p_stake: stake } : {}),
   });
   const done = Number(taken) >= remaining - 0.01;
-  return `${investor.full_name} invested ₦${Math.round(Number(taken)).toLocaleString("en-NG")} in "${listing.title}"${done ? " and completed the raise" : ""}`;
+  return `${investor.full_name} invested ₦${Math.round(Number(taken)).toLocaleString("en-NG")} in "${listing.title}"${stake !== undefined ? ` for a ${stake}% stake` : ""}${done ? " and completed the raise" : ""}`;
 }
 
 async function botRequestFunds(db: Db, farmerIds: Set<string>) {
@@ -479,7 +500,10 @@ export async function runTick(options: { minGapSeconds?: number } = {}): Promise
     const total = table.reduce((sum, entry) => sum + entry.weight, 0);
     const chosen: (() => Promise<string | null>)[] = [];
     // Every tick the bots always put some money to work, so open raises keep filling.
-    chosen.push(() => botInvest(db, bots.investors), () => botInvest(db, bots.investors));
+    chosen.push(() => botInvest(db, bots.investors), () => botInvest(db, bots.investors), () => botInvest(db, bots.investors));
+    // And the market never runs dry: keep a healthy number of open raises.
+    const { count: openRaises } = await db.from("listings").select("id", { count: "exact", head: true }).eq("status", "active");
+    if ((openRaises ?? 0) < 8) chosen.push(() => spawnListing(db, bots.farmers), () => spawnListing(db, bots.farmers));
     for (let count = 0; count < EVENTS_PER_TICK[intensity]; count += 1) {
       let roll = Math.random() * total;
       for (const entry of table) {

@@ -275,11 +275,11 @@ export function NewListingForm({ userId, limits }: { userId: string; limits: Pla
             {form.funding_model === "equity" ? (
               <div className="sm:max-w-xs">
                 <FormField
-                  label="Equity offered (%)"
+                  label="Stake for sale (%)"
                   htmlFor="equity-offered"
                   required
                   error={errors.equity_offered?.[0]}
-                  hint="The stake investors share. Equity holders get no dividends; their value follows the project pool."
+                  hint="The share of the project you sell for the ask. Investors are paid back their money plus their stake percentage of it when the project completes. No dividends."
                 >
                   <Input
                     id="equity-offered"

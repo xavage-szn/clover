@@ -94,10 +94,10 @@ export interface PlatformSettings {
 
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   min_runtime_minutes: 2,
-  max_runtime_minutes: 60,
-  min_funding_minutes: 3,
-  max_funding_minutes: 20,
-  max_investor_share_pct: 40,
+  max_runtime_minutes: 9,
+  min_funding_minutes: 10,
+  max_funding_minutes: 10,
+  max_investor_share_pct: 60,
 };
 
 export interface Wallet {
@@ -126,6 +126,9 @@ export interface Listing {
   duration_minutes: number;
   share_price: number;
   units_sold: number;
+  /** Equity only: how much of the stake on offer has been sold, in percent. */
+  stake_sold: number;
+  raise_closed_at: string | null;
   pool_value: number;
   dividend_ratio: number;
   dividends_paid: number;
@@ -150,6 +153,8 @@ export interface Investment {
   unit_price: number | null;
   dividends_received: number;
   settled_amount: number | null;
+  /** Equity only: the stake this investment bought, in percent. */
+  stake_pct: number | null;
   status: InvestmentStatus;
   created_at: string;
 }
@@ -296,7 +301,7 @@ export interface Database {
         Insert: Omit<
           Listing,
           | "id" | "created_at" | "updated_at" | "amount_raised" | "status" | "rejection_reason" | "image_urls"
-          | "duration_minutes" | "share_price" | "units_sold" | "pool_value" | "dividend_ratio"
+          | "duration_minutes" | "share_price" | "units_sold" | "stake_sold" | "raise_closed_at" | "pool_value" | "dividend_ratio"
           | "dividends_paid" | "funding_ends_at" | "funded_at" | "matures_at" | "settled_at"
         > & Partial<Pick<Listing, "duration_minutes" | "share_price">> & {
           id?: string;
@@ -312,7 +317,7 @@ export interface Database {
       };
       investments: {
         Row: Investment;
-        Insert: Omit<Investment, "id" | "created_at" | "status" | "units" | "unit_price" | "dividends_received" | "settled_amount"> & {
+        Insert: Omit<Investment, "id" | "created_at" | "status" | "units" | "unit_price" | "dividends_received" | "settled_amount" | "stake_pct"> & {
           id?: string;
           status?: InvestmentStatus;
           created_at?: string;

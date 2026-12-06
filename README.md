@@ -42,13 +42,8 @@ escrow and returned to the investor's available balance if the farmer rejects.
    npm run dev
    ```
 
-5. Seed demo farmers, investors, opportunities, investments and negotiations:
-
-   ```bash
-   npm run seed
-   ```
-
-   The script prints the demo logins. Sign in, and the home page will show the seeded opportunities.
+5. No seeding is needed. Start the app and the simulation bots create the demo farmers, investors,
+   opportunities, investments and votes on their own.
 
 6. Paystack URLs for localhost:
 
@@ -94,8 +89,8 @@ Wishlist, Wallet, Profile), and forms use pill inputs with soft shadows over the
 aurora background. The desktop layouts remain available at larger widths.
 
 Signup runs as a five-stage mobile flow: account type, personal information, credentials, identity
-verification, and terms, followed by an automatic welcome transition into the dashboard. Demo
-opportunities live in `lib/mock/opportunities.ts` and are clearly labelled as illustrative.
+verification, and terms, followed by an automatic welcome transition into the dashboard. Every opportunity,
+investment and payout is created by the simulation bots, so there is no mock data.
 
 ## Commands
 
@@ -103,5 +98,5 @@ opportunities live in `lib/mock/opportunities.ts` and are clearly labelled as il
 npm run dev        # development server
 npm run build      # production build
 npm run typecheck  # TypeScript check
-npm run seed       # seed demo data
+npm run seed       # retired: the bots create all data on their own
 ```

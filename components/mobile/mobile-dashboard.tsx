@@ -7,7 +7,6 @@ import { BarChart3, ChevronRight, Sprout, Users, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { AccountBalanceCard } from "@/components/mobile/account-balance-card";
 import { InvestmentProgressBar } from "@/components/mobile/investment-progress-bar";
-import { MOCK_OPPORTUNITIES } from "@/lib/mock/opportunities";
 import { formatCurrency, percent } from "@/lib/utils";
 
 export type DashboardInvestment = {
@@ -121,7 +120,7 @@ export function MobileDashboard({
           {rows.map((investment) => (
             <Link
               key={investment.id}
-              href={investment.demo ? `/invest/${investment.id}` : `/listings/${investment.id}`}
+              href={`/listings/${investment.id}`}
               className="block rounded-3xl border border-black/5 bg-white/80 p-4 shadow-[0_10px_28px_rgba(16,80,48,0.07)] transition-transform active:scale-[0.99]"
             >
               <div className="flex items-start justify-between gap-3">
@@ -156,19 +155,12 @@ export function MobileDashboard({
       <section className="mt-8">
         <SectionHeading title="Investment opportunities" href="/listings" />
         <div className="mt-3 space-y-3">
-          {(opportunities.length > 0
-            ? opportunities
-            : MOCK_OPPORTUNITIES.slice(0, 2).map((item) => ({
-                id: item.id,
-                name: item.name,
-                category: item.category,
-                location: item.location,
-                raised: item.raised,
-                target: item.target,
-                image: item.image,
-                returnLabel: `${item.ownership} equity`,
-              }))
-          ).map((opportunity) => {
+          {opportunities.length === 0 ? (
+            <div className="rounded-3xl border border-black/5 bg-white/80 p-5 text-center text-xs text-slate-500">
+              New opportunities appear here every few minutes.
+            </div>
+          ) : null}
+          {opportunities.map((opportunity) => {
             const progress = percent(opportunity.raised, opportunity.target);
             return (
               <article

@@ -25,8 +25,10 @@ export function AdminLogin({ signedInAs }: { signedInAs: string | null }) {
         return;
       }
       router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } catch {
+      // The request can drop after the server has already signed you in, so check the session before giving up.
+      router.refresh();
+      setError("The connection dropped while signing in. If this page does not open the console, try again.");
     } finally {
       setBusy(false);
     }

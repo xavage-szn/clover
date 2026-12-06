@@ -224,7 +224,7 @@ export const offerSchema = z
     amount: z.coerce
       .number({ invalid_type_error: "Enter an amount" })
       .min(1000, "Minimum offer is ₦1,000"),
-    equity_offered: z.coerce.number().min(1).max(80).nullable().optional(),
+    equity_offered: z.coerce.number().min(0.1).max(80).nullable().optional(),
     fixed_gain_rate: z.coerce.number().min(1).max(100).nullable().optional(),
     duration_months: z.coerce.number().int().min(1).max(60),
     message: z.string().trim().min(5, "Add a short message with your offer").max(1000),
@@ -234,7 +234,7 @@ export const offerResponseSchema = z.object({
   offer_id: z.string().uuid(),
   action: z.enum(["accept", "counter", "reject"]),
   amount: z.coerce.number().min(1000, "Minimum offer is ₦1,000").optional().nullable(),
-  equity_offered: z.coerce.number().min(1).max(80).optional().nullable(),
+  equity_offered: z.coerce.number().min(0.1).max(80).optional().nullable(),
   fixed_gain_rate: z.coerce.number().min(1).max(100).optional().nullable(),
   duration_months: z.coerce.number().int().min(1).max(60).optional().nullable(),
   message: z.string().trim().max(1000).optional().nullable(),

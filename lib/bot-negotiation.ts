@@ -81,13 +81,21 @@ export async function runBotReply(offerId: string): Promise<BotReplyResult> {
       return { replied: true };
     }
 
-    const decision = decide({
+    // Equity is negotiated as "how much stake for this amount". Compare like with like: the fair stake for
+    // the offered amount is the proportional share of the stake on sale.
+    const isEquity = listing.funding_model === "equity";
+    const askStake = Number(listing.equity_offered ?? 0);
+    const askMoney = Number(listing.amount_requested);
+    const stakeLeft = Math.max(0, askStake - Number(listing.stake_sold ?? 0));
+    const fairStake = (amount: number) => (askMoney > 0 ? Math.round((amount / askMoney) * askStake * 1000) / 1000 : 0);
+
+    let decision = decide({
       listing: {
         title: listing.title,
         funding_model: listing.funding_model,
         amount_requested: Number(listing.amount_requested),
         amount_raised: Number(listing.amount_raised),
-        equity_offered: listing.equity_offered === null ? null : Number(listing.equity_offered),
+        equity_offered: isEquity ? fairStake(Number(offer.amount)) : listing.equity_offered === null ? null : Number(listing.equity_offered),
         fixed_gain_rate: listing.fixed_gain_rate === null ? null : Number(listing.fixed_gain_rate),
         duration_months: Number(listing.duration_months),
       },
@@ -102,6 +110,27 @@ export async function runBotReply(offerId: string): Promise<BotReplyResult> {
       round: thread.filter((message) => message.sender_id === offer.farmer_id).length,
       mood: moodFromId(offer.listing_id),
     });
+
+    if (isEquity && stakeLeft < 0.1) {
+      decision = { action: "reject", message: "All of the stake on offer has already been sold. Thank you for your interest." };
+    } else if (isEquity) {
+      const offeredStake = offer.equity_offered === null ? fairStake(Number(offer.amount)) : Number(offer.equity_offered);
+      if (decision.action === "counter") {
+        // A counter's stake was worked out for the offered amount. Scale it if the amount changed, and never past what is left.
+        const scaled = Number(offer.amount) > 0 ? (decision.equity ?? offeredStake) * (decision.amount / Number(offer.amount)) : offeredStake;
+        decision = { ...decision, equity: Math.min(stakeLeft, Math.round(scaled * 1000) / 1000) };
+      } else if (decision.action === "accept" && offeredStake > stakeLeft + 0.0005) {
+        // The investor asked for more stake than is left to sell, so the farmer offers what remains.
+        decision = {
+          action: "counter",
+          amount: Number(offer.amount),
+          equity: stakeLeft,
+          fixedGain: null,
+          duration: Number(offer.duration_months),
+          message: `Only ${stakeLeft}% of the stake is still for sale. Could we do this amount for ${stakeLeft}%?`,
+        };
+      }
+    }
 
     const botClient = createSupabaseClient(getEnv("NEXT_PUBLIC_SUPABASE_URL"), getEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY"), {
       auth: { persistSession: false, autoRefreshToken: false },

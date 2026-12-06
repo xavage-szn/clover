@@ -2,8 +2,33 @@ import type { Investment, Listing } from "@/lib/types";
 
 type PoolListing = Pick<
   Listing,
-  "funding_model" | "pool_value" | "units_sold" | "fixed_gain_rate" | "funded_at" | "matures_at" | "status" | "share_price"
+  | "funding_model" | "pool_value" | "units_sold" | "fixed_gain_rate" | "funded_at" | "matures_at" | "status" | "share_price"
+  | "amount_raised" | "amount_requested" | "equity_offered"
 >;
+
+/** The stake an equity investment bought: the agreed stake, or the proportional one for older records. */
+export function stakeOf(
+  listing: Pick<Listing, "amount_requested" | "equity_offered">,
+  investment: Pick<Investment, "amount" | "stake_pct">
+) {
+  if (investment.stake_pct !== null && investment.stake_pct !== undefined) return Number(investment.stake_pct);
+  const ask = Number(listing.amount_requested);
+  return ask > 0 ? (Number(investment.amount) / ask) * Number(listing.equity_offered ?? 0) : 0;
+}
+
+/** What an equity investor is owed at completion: their money plus the stake percentage of it. */
+export function equityTarget(
+  listing: Pick<Listing, "amount_requested" | "equity_offered">,
+  investment: Pick<Investment, "amount" | "stake_pct">
+) {
+  return Number(investment.amount) * (1 + stakeOf(listing, investment) / 100);
+}
+
+/** Pool health: below 1 after spending, above 1 after profit. */
+export function poolHealth(listing: Pick<Listing, "pool_value" | "amount_raised">) {
+  const raised = Number(listing.amount_raised);
+  return raised > 0 ? Math.max(0, Number(listing.pool_value)) / raised : 1;
+}
 
 /** Value of one unit (a share, or an equity slice) right now. */
 export function navPerUnit(listing: Pick<Listing, "pool_value" | "units_sold" | "share_price">) {
@@ -15,7 +40,7 @@ export function navPerUnit(listing: Pick<Listing, "pool_value" | "units_sold" | 
 /** What a holding is worth now. Loans accrue their fixed gain over the project runtime. */
 export function holdingValue(
   listing: PoolListing,
-  investment: Pick<Investment, "amount" | "units" | "status" | "settled_amount">,
+  investment: Pick<Investment, "amount" | "units" | "status" | "settled_amount" | "stake_pct">,
   now = Date.now()
 ) {
   if (investment.status === "completed") return Number(investment.settled_amount ?? 0);
@@ -31,6 +56,12 @@ export function holdingValue(
   }
 
   if (listing.status === "active") return amount;
+
+  if (listing.funding_model === "equity") {
+    // The agreed return builds up over the project, and the pool's health scales it up or down.
+    const progress = runtimeProgress(listing, now);
+    return amount * (1 + (stakeOf(listing, investment) / 100) * progress) * poolHealth(listing);
+  }
   return Number(investment.units) * navPerUnit(listing);
 }
 

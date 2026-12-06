@@ -65,6 +65,8 @@ export const RUNTIME_WEIGHTS = [
   { minutes: 2, weight: 18 },
   { minutes: 3, weight: 16 },
   { minutes: 5, weight: 20 },
+  { minutes: 7, weight: 14 },
+  { minutes: 9, weight: 12 },
   { minutes: 10, weight: 14 },
   { minutes: 15, weight: 14 },
   { minutes: 30, weight: 8 },
@@ -122,9 +124,8 @@ export function makeListingDraft(limits?: Limits, forceModel?: "shares" | "equit
   const model = forceModel ?? weighted(FUNDING_WEIGHTS).model;
   const minutes = limits ? runtimeWithin(limits) : weighted(RUNTIME_WEIGHTS).minutes;
   const amount = pick(REQUEST_SIZES);
-  const fundingWindow = limits
-    ? Math.round(between(limits.min_funding_minutes, Math.min(limits.max_funding_minutes, limits.min_funding_minutes + 10)))
-    : Math.round(between(10, 40));
+  // Every raise gets the full funding window, so bots have the whole time to fill it.
+  const fundingWindow = limits ? limits.max_funding_minutes : 10;
 
   return {
     title: `${crop.word} ${kind} in ${place.split(",")[0]}`,
@@ -136,7 +137,8 @@ export function makeListingDraft(limits?: Limits, forceModel?: "shares" | "equit
     location: place,
     funding_model: model,
     amount_requested: amount,
-    equity_offered: model === "equity" ? Math.round(between(5, 20) * 2) / 2 : null,
+    // For equity this is the whole stake on offer for the ask, for example "40% for ₦100,000".
+    equity_offered: model === "equity" ? Math.round(between(20, 45) * 2) / 2 : null,
     fixed_gain_rate: model === "fixed_gain" ? Math.round(between(6, 18) * 2) / 2 : null,
     share_price: model === "shares" ? pick([500, 1000, 2500]) : 1000,
     duration_minutes: minutes,

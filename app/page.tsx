@@ -18,6 +18,7 @@ import { NegotiationChat } from "@/components/landing/negotiation-chat";
 import { ProcessSteps } from "@/components/landing/process-steps";
 import { Reveal } from "@/components/landing/reveal";
 import { TestimonialMarquee } from "@/components/landing/testimonial-marquee";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient, getProfile } from "@/lib/supabase/server";
 import type { Listing, Profile } from "@/lib/types";
 
@@ -25,13 +26,28 @@ export const dynamic = "force-dynamic";
 
 type Stats = { users: number; volume: number; opportunities: number; funded: number };
 
-// Illustrative landing-page numbers. They are mock figures for the demo, not live platform data.
-const MOCK_STATS: Stats = {
-  users: 12_480,
-  volume: 184_500_000,
-  opportunities: 326,
-  funded: 96_250_000,
-};
+/** Live platform totals. Every number comes from real activity, including the demo bots. */
+async function loadStats(): Promise<Stats> {
+  try {
+    const db = createAdminClient() as unknown as SupabaseClient;
+    const [users, listings, investments, funded] = await Promise.all([
+      db.from("profiles").select("id", { count: "exact", head: true }),
+      db.from("listings").select("id", { count: "exact", head: true }).in("status", ["active", "in_progress", "matured"]),
+      db.from("investments").select("amount").neq("status", "cancelled").limit(5000),
+      db.from("listings").select("amount_raised").in("status", ["in_progress", "matured"]).limit(5000),
+    ]);
+    const sum = (rows: { amount?: number; amount_raised?: number }[] | null, key: "amount" | "amount_raised") =>
+      (rows ?? []).reduce((total, row) => total + Number(row[key] ?? 0), 0);
+    return {
+      users: users.count ?? 0,
+      volume: sum(investments.data as { amount: number }[] | null, "amount"),
+      opportunities: listings.count ?? 0,
+      funded: sum(funded.data as { amount_raised: number }[] | null, "amount_raised"),
+    };
+  } catch {
+    return { users: 0, volume: 0, opportunities: 0, funded: 0 };
+  }
+}
 
 async function loadListings(): Promise<FeedListing[]> {
   const supabase = createClient() as unknown as SupabaseClient;
@@ -225,5 +241,5 @@ export default async function HomePage() {
     );
   }
 
-  return <Landing stats={MOCK_STATS} listings={listings} />;
+  return <Landing stats={await loadStats()} listings={listings} />;
 }

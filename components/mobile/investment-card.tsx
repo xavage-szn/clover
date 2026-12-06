@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Heart, MapPin } from "lucide-react";
 import { InvestmentProgressBar } from "@/components/mobile/investment-progress-bar";
+import { Countdown } from "@/components/simulation/countdown";
 import { formatCurrency } from "@/lib/utils";
 
 export type MobileOpportunity = {
@@ -21,6 +22,8 @@ export type MobileOpportunity = {
   /** Live opportunities open their real page instead of the illustrative demo page. */
   href?: string;
   badge?: string;
+  /** When the funding window closes. Shown as a live countdown on open raises. */
+  windowEnds?: string | null;
 };
 
 export function InvestmentCard({
@@ -96,10 +99,15 @@ export function InvestmentCard({
         <span>{opportunity.ownership}</span>
         <span>{opportunity.duration}</span>
       </div>
+      {opportunity.windowEnds ? (
+        <p className="mt-2 text-[11px] font-medium text-emerald-700">
+          <Countdown to={opportunity.windowEnds} prefix="Window closes in" closedLabel="Window closed" />
+        </p>
+      ) : null}
 
       <div className="mt-4 flex gap-2">
         <Link
-          href={opportunity.href ?? `/invest/${opportunity.id}`}
+          href={opportunity.href ?? `/listings/${opportunity.id}`}
           className="flex h-10 flex-1 items-center justify-center rounded-full border border-brand/20 text-xs font-semibold text-brand"
         >
           View details

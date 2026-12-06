@@ -38,3 +38,12 @@ select 'raises with made-up progress (should be 0)',
 select 'function send_offer_message' as check, case when to_regproc('public.send_offer_message') is not null then 'ok' else 'MISSING' end as result
 union all
 select 'trigger profiles_admin_guard', case when exists (select 1 from pg_trigger where tgname = 'profiles_admin_guard') then 'ok' else 'MISSING' end;
+
+-- Stake ledger checks (run after 8-stake-ledger.sql)
+select 'column listings.stake_sold' as check, case when exists (select 1 from information_schema.columns where table_name = 'listings' and column_name = 'stake_sold') then 'ok' else 'MISSING' end as result
+union all
+select 'column investments.stake_pct', case when exists (select 1 from information_schema.columns where table_name = 'investments' and column_name = 'stake_pct') then 'ok' else 'MISSING' end
+union all
+select 'funding window is 10 minutes', case when (select max_funding_minutes from public.platform_settings where id = 1) = 10 then 'ok' else 'CHECK platform_settings' end
+union all
+select 'demo listings left', (select count(*)::text from public.listings l join public.profiles p on p.id = l.farmer_id where p.email ~* '^(invest|explore)-farmer-[0-9]+@demo\.clover\.app$');

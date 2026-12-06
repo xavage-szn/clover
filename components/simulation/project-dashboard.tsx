@@ -10,7 +10,7 @@ import { ProfitForm } from "@/components/simulation/profit-form";
 import { ValueChart } from "@/components/simulation/value-chart";
 import type { DisbursementRequest, Investment, Listing, PoolEvent } from "@/lib/types";
 import { fundingLabel } from "@/lib/listing-meta";
-import { holdingValue, navPerUnit, profitLoss, runtimeProgress, signed } from "@/lib/simulation/valuation";
+import { holdingValue, navPerUnit, poolHealth, profitLoss, runtimeProgress, signed, stakeOf } from "@/lib/simulation/valuation";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 
 export type RequestWithTally = DisbursementRequest & { approve: number; reject: number };
@@ -63,6 +63,8 @@ export function ProjectDashboard({
 }) {
   const matured = listing.status === "matured";
   const isLoan = listing.funding_model === "fixed_gain";
+  const isEquity = listing.funding_model === "equity";
+  const health = poolHealth(listing);
   const nav = navPerUnit(listing);
   const navDelta = profitLoss(nav, Number(listing.share_price));
   const progress = Math.round(runtimeProgress(listing) * 100);
@@ -100,6 +102,13 @@ export function ProjectDashboard({
         <Stat label="Pool value" value={formatCurrency(listing.pool_value)} sub={`Raised ${formatCurrency(listing.amount_raised, { compact: true })}`} />
         {isLoan ? (
           <Stat label="Repayment at maturity" value={`${listing.fixed_gain_rate ?? 0}% gain`} sub="Fixed, on top of principal" />
+        ) : isEquity ? (
+          <Stat
+            label="Pool health"
+            value={`${(health * 100).toLocaleString("en-NG", { maximumFractionDigits: 0 })}%`}
+            sub="Scales what investors are paid"
+            tone={health >= 1 ? "up" : "down"}
+          />
         ) : (
           <Stat
             label={listing.funding_model === "shares" ? "Value per share" : "Value per unit"}
@@ -121,7 +130,7 @@ export function ProjectDashboard({
         />
       </div>
 
-      {!isLoan ? (
+      {!isLoan && !isEquity ? (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
@@ -152,8 +161,14 @@ export function ProjectDashboard({
               <p className="mt-0.5 font-semibold tabular-nums">{formatCurrency(holding.amount)}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">{isLoan ? "Principal" : listing.funding_model === "shares" ? "Shares" : "Units"}</p>
-              <p className="mt-0.5 font-semibold tabular-nums">{isLoan ? formatCurrency(holding.amount) : Number(holding.units).toLocaleString("en-NG")}</p>
+              <p className="text-xs text-muted-foreground">{isLoan ? "Principal" : isEquity ? "Your stake" : "Shares"}</p>
+              <p className="mt-0.5 font-semibold tabular-nums">
+                {isLoan
+                  ? formatCurrency(holding.amount)
+                  : isEquity
+                    ? `${stakeOf(listing, holding).toLocaleString("en-NG", { maximumFractionDigits: 2 })}%`
+                    : Number(holding.units).toLocaleString("en-NG")}
+              </p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">{matured ? "Paid out" : "Current value"}</p>

@@ -18,7 +18,7 @@ export function returnLabel(
     return `Dividends on ${Math.round(Number(listing.dividend_ratio) * 100)}% of profit`;
   }
   if (listing.funding_model === "equity") {
-    return listing.equity_offered ? `${listing.equity_offered}% equity` : "Equity stake";
+    return listing.equity_offered ? `${listing.equity_offered}% stake for sale` : "Equity stake";
   }
   return listing.fixed_gain_rate ? `${listing.fixed_gain_rate}% fixed gain` : "Fixed gain";
 }

@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { Heart, Info, X } from "lucide-react";
+import { Heart, X } from "lucide-react";
 import { CloverLogo } from "@/components/mobile/clover-logo";
 import { InvestmentCard } from "@/components/mobile/investment-card";
 import { useWishlist } from "@/lib/hooks/use-wishlist";
-import { MOCK_OPPORTUNITIES } from "@/lib/mock/opportunities";
+import { toOpportunity } from "@/lib/listing-card";
+import type { Listing } from "@/lib/types";
 
-export function WishlistView() {
+export function WishlistView({ listings }: { listings: Listing[] }) {
   const { ids, hydrated, isSaved, toggle, remove } = useWishlist();
-  const saved = MOCK_OPPORTUNITIES.filter((opportunity) => ids.includes(opportunity.id));
+  const saved = listings.filter((listing) => ids.includes(listing.id)).map(toOpportunity);
 
   return (
     <div className="animate-page pb-28">
@@ -29,7 +30,7 @@ export function WishlistView() {
           Wishlist
         </h1>
         <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-          Keep the demo opportunities you want to revisit.
+          Keep the opportunities you want to revisit.
         </p>
       </div>
 
@@ -72,8 +73,8 @@ export function WishlistView() {
             {saved.map((opportunity) => (
               <div key={opportunity.id}>
                 <div className="mb-1.5 flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700/70">
-                    <Info className="size-3" /> Demo opportunity
+                  <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700/70">
+                    {opportunity.badge}
                   </span>
                   <button
                     type="button"

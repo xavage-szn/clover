@@ -24,7 +24,6 @@ import { TypeFilterChips, applyTypeFilter, type TypeFilterValue } from "@/compon
 import { LISTING_CATEGORIES } from "@/lib/constants";
 import { fundingLabel, isNewListing, returnLabel } from "@/lib/listing-meta";
 import { BotBadge } from "@/components/offers/bot-watcher";
-import { isDemoListingId } from "@/lib/mock/explore-listings";
 import type { ListingWithFarmer } from "@/lib/types";
 import { formatCurrency, formatRuntime, percent, truncate } from "@/lib/utils";
 
@@ -165,14 +164,9 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
                         {listing.funding_model === "fixed_gain" ? <TrendingUp /> : <Sprout />}
                         {fundingLabel(listing.funding_model)}
                       </Badge>
-                      {!isDemoListingId(listing.id) && isNewListing(listing.created_at) ? (
+                      {isNewListing(listing.created_at) ? (
                         <Badge variant="success" className="text-[11px]">
                           New
-                        </Badge>
-                      ) : null}
-                      {isDemoListingId(listing.id) ? (
-                        <Badge variant="outline" className="text-[11px]">
-                          Demo
                         </Badge>
                       ) : null}
                     </div>
@@ -203,12 +197,7 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
                         {listing.status === "active" ? "Closes" : "Runtime"}
                       </dt>
                       <dd className="mt-0.5 flex items-center gap-1.5 font-semibold">
-                        {isDemoListingId(listing.id) ? (
-                          <>
-                            <Clock3 className="size-3.5 text-muted-foreground" />
-                            {listing.duration_months} months
-                          </>
-                        ) : listing.status === "active" ? (
+                        {listing.status === "active" ? (
                           <Countdown to={listing.funding_ends_at} closedLabel="Closing" />
                         ) : listing.status === "in_progress" ? (
                           <Countdown to={listing.matures_at} prefix="Matures in" closedLabel="Maturing" />

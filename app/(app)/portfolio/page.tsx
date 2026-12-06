@@ -169,7 +169,7 @@ export default async function PortfolioPage({
 
   return (
     <div className="space-y-8">
-      <div className="text-center sm:text-left">
+      <div className="text-left max-lg:hidden">
         <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Your portfolio</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Manage your money</h1>
         <p className="mt-1 text-sm text-muted-foreground">

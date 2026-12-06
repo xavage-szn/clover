@@ -49,7 +49,6 @@ const farmerNav: NavItem[] = [
   { href: "/my-listings", label: "My opportunities", icon: Sprout },
   { href: "/disbursements", label: "Funding requests", icon: Vote },
   { href: "/listings", label: "Explore", icon: Search },
-  { href: "/wallet", label: "Wallet", icon: Wallet },
   { href: "/disputes", label: "Disputes", icon: Scale },
 ];
 
@@ -60,7 +59,6 @@ const investorNav: NavItem[] = [
   { href: "/offers", label: "Offers", icon: Landmark },
   { href: "/investments", label: "My investments", icon: TrendingUp },
   { href: "/disbursements", label: "Voting", icon: Vote },
-  { href: "/wallet", label: "Wallet", icon: Wallet },
   { href: "/disputes", label: "Disputes", icon: Scale },
 ];
 
@@ -232,7 +230,7 @@ export function AppShell({
               <Link href="/portfolio">Portfolio</Link>
             </Button>
             <Link
-              href="/wallet?deposit=open"
+              href="/portfolio?deposit=open"
               className="flex items-center gap-2 rounded-full border border-black bg-white/40 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black hover:text-white"
             >
               <Wallet className="size-3.5" />
@@ -274,8 +272,8 @@ export function AppShell({
                 </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
-                  <Link href="/wallet">
-                    <Wallet /> Wallet
+                  <Link href="/portfolio">
+                    <Wallet /> Portfolio
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>

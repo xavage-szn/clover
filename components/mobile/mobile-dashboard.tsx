@@ -25,7 +25,7 @@ const shortcuts: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/invest", label: "Farm Projects", icon: Sprout },
   { href: "/profile", label: "Invite Friends", icon: UserPlus },
   { href: "/investments", label: "My Investments", icon: TrendingUp },
-  { href: "/wallet", label: "Wallet", icon: Wallet },
+  { href: "/portfolio", label: "Portfolio", icon: Wallet },
 ];
 
 function SectionHeading({ title, href }: { title: string; href: string }) {
@@ -100,7 +100,7 @@ export function MobileDashboard({
         <AccountBalanceCard
           balance={balance}
           onInvest={() => router.push("/invest")}
-          onWithdraw={() => router.push("/wallet")}
+          onWithdraw={() => router.push("/portfolio")}
         />
       </div>
 

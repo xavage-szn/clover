@@ -1,28 +1,50 @@
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  ArrowDownLeft,
   ArrowUpRight,
   BriefcaseBusiness,
+  CheckCircle2,
   Handshake,
+  ReceiptText,
   Sprout,
   TrendingUp,
-  Users,
+  XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Progress } from "@/components/ui/progress";
-import { StatCard } from "@/components/ui/stat-card";
+import { BalanceCard } from "@/components/portfolio/balance-card";
+import { PortfolioAnalytics } from "@/components/portfolio/portfolio-analytics";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getProfile } from "@/lib/supabase/server";
 import { createClient } from "@/lib/supabase/server";
-import { formatCurrency, formatDate, percent } from "@/lib/utils";
-import type { Investment, Listing, Offer } from "@/lib/types";
+import { cn, formatCurrency, formatDate, formatDateTime, percent } from "@/lib/utils";
+import type { Investment, Listing, Offer, Transaction, TransactionType, Wallet } from "@/lib/types";
+
+const typeLabels: Record<TransactionType, string> = {
+  deposit: "Wallet deposit",
+  investment: "Investment",
+  investment_return: "Investment return",
+  disbursement: "Disbursement",
+  refund: "Refund",
+};
+const creditTypes: TransactionType[] = ["deposit", "investment_return", "refund"];
 
 export const dynamic = "force-dynamic";
 
-export default async function PortfolioPage() {
+export const metadata = {
+  title: "Portfolio",
+  description: "Manage your money: balance, investments, escrow and analytics.",
+};
+
+export default async function PortfolioPage({
+  searchParams,
+}: {
+  searchParams?: { deposit?: string | string[] };
+}) {
   const profile = await getProfile();
   if (!profile) return null;
 
@@ -47,7 +69,7 @@ export default async function PortfolioPage() {
   const supabase = createClient() as unknown as SupabaseClient;
   const isFarmer = profile.role === "farmer";
 
-  const [listingsResult, investmentsResult, offersResult] = await Promise.all([
+  const [listingsResult, investmentsResult, offersResult, walletResult, transactionsResult] = await Promise.all([
     isFarmer
       ? supabase.from("listings").select("*").eq("farmer_id", profile.id).order("created_at", { ascending: false })
       : Promise.resolve({ data: [] as Listing[] }),
@@ -59,6 +81,13 @@ export default async function PortfolioPage() {
       .select("*")
       .eq(isFarmer ? "farmer_id" : "investor_id", profile.id)
       .order("created_at", { ascending: false }),
+    supabase.from("wallets").select("*").eq("user_id", profile.id).maybeSingle(),
+    supabase
+      .from("transactions")
+      .select("*")
+      .eq("user_id", profile.id)
+      .order("created_at", { ascending: false })
+      .limit(40),
   ]);
 
   const listings = (listingsResult.data ?? []) as unknown as Listing[];
@@ -73,42 +102,98 @@ export default async function PortfolioPage() {
 
   const investedTotal = investments.reduce((sum, item) => sum + Number(item.amount), 0);
   const raisedTotal = listings.reduce((sum, item) => sum + Number(item.amount_raised), 0);
-  const liveOffers = offers.filter((offer) => ["pending", "countered"].includes(offer.status)).length;
+
+  const wallet = (walletResult.data ?? null) as Wallet | null;
+  const available = Number(wallet?.balance ?? 0);
+  const escrow = Number(wallet?.escrow_balance ?? 0);
+  const negotiating = Number(wallet?.mediation_balance ?? 0);
+  const totalBalance = available + escrow;
+  const activeInvestedTotal = investments
+    .filter((item) => item.status === "active")
+    .reduce((sum, item) => sum + Number(item.amount), 0);
+
+  const categoryTotals = new Map<string, number>();
+  if (isFarmer) {
+    for (const listing of listings) {
+      categoryTotals.set(listing.category, (categoryTotals.get(listing.category) ?? 0) + Number(listing.amount_raised));
+    }
+  } else {
+    for (const investment of investments) {
+      const category = listingMap.get(investment.listing_id)?.category ?? "Other";
+      categoryTotals.set(category, (categoryTotals.get(category) ?? 0) + Number(investment.amount));
+    }
+  }
+
+  const offerCounts = {
+    pending: offers.filter((offer) => offer.status === "pending").length,
+    countered: offers.filter((offer) => offer.status === "countered").length,
+    accepted: offers.filter((offer) => offer.status === "accepted").length,
+    rejected: offers.filter((offer) => offer.status === "rejected").length,
+  };
+
+  // Deposit credits create an internal ledger row; the pending row already shows the same payment.
+  const transactions = ((transactionsResult.data ?? []) as unknown as Transaction[])
+    .filter((transaction) => !transaction.reference.startsWith("CR-"))
+    .slice(0, 8);
+
+  const rawDeposit = searchParams?.deposit;
+  const depositStatus = Array.isArray(rawDeposit) ? rawDeposit[0] : rawDeposit;
 
   return (
     <div className="space-y-8">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Your portfolio</p>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-          {isFarmer ? "Your opportunities" : "Your investments"}
-        </h1>
+      <div className="text-center sm:text-left">
+        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-700">Your portfolio</p>
+        <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Manage your money</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {isFarmer
-            ? "See who invested, how much they committed, and manage incoming offers."
-            : "Track every opportunity you funded and the offers you have sent."}
+          Your balance, deposits, escrow and every investment in one place.
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard
-          label={isFarmer ? "Total raised" : "Total invested"}
-          value={formatCurrency(isFarmer ? raisedTotal : investedTotal)}
-          hint={isFarmer ? `${listings.length} opportunities` : `${investments.length} investments`}
-          icon={TrendingUp}
+      {depositStatus === "success" ? (
+        <div role="status" className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-sm text-emerald-800">
+          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
+          <div>
+            <p className="font-medium">Deposit successful</p>
+            <p className="mt-0.5 text-emerald-700">Your payment has been confirmed and your balance is updated.</p>
+          </div>
+        </div>
+      ) : null}
+      {depositStatus === "failed" ? (
+        <div role="alert" className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50/90 p-4 text-sm text-red-800">
+          <XCircle className="mt-0.5 size-5 shrink-0 text-red-600" />
+          <div>
+            <p className="font-medium">Deposit could not be confirmed</p>
+            <p className="mt-0.5 text-red-700">
+              If you completed the payment, it may still be processing. Try again in a few minutes or contact support.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      <BalanceCard
+        holder={profile.full_name}
+        cardTail={profile.id.replace(/-/g, "").slice(-4).toUpperCase()}
+        total={totalBalance}
+        available={available}
+        invested={isFarmer ? raisedTotal : activeInvestedTotal}
+        investedLabel={isFarmer ? "Raised across your opportunities" : "Invested"}
+        escrow={escrow}
+        autoOpenDeposit={depositStatus === "open"}
+      />
+
+      <section aria-label="Analytics" className="border-t border-black/10 pt-8">
+        <h2 className="text-lg font-semibold tracking-tight">Analytics</h2>
+        <p className="mb-7 mt-1 text-sm text-muted-foreground">How your money is split and working.</p>
+        <PortfolioAnalytics
+          money={{ available, negotiating, held: Math.max(0, escrow - negotiating) }}
+          breakdown={{
+            title: isFarmer ? "Raised by category" : "Invested by category",
+            caption: isFarmer ? "Across your opportunities" : "Where your capital is working",
+            slices: [...categoryTotals.entries()].map(([label, value]) => ({ label, value })),
+          }}
+          offers={offerCounts}
         />
-        <StatCard
-          label="Open offers"
-          value={String(liveOffers)}
-          hint="Awaiting a decision"
-          icon={Handshake}
-        />
-        <StatCard
-          label={isFarmer ? "Investors" : "Opportunities"}
-          value={String(isFarmer ? new Set(investments.filter((i) => listings.some((l) => l.id === i.listing_id)).map((i) => i.investor_id)).size : listingIds.length)}
-          hint={isFarmer ? "Across your listings" : "You have engaged with"}
-          icon={Users}
-        />
-      </div>
+      </section>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0">
@@ -233,6 +318,51 @@ export default async function PortfolioPage() {
           )}
         </CardContent>
       </Card>
+      <section aria-label="Transactions" className="border-t border-black/10 pt-8">
+        <h2 className="text-lg font-semibold tracking-tight">Recent transactions</h2>
+        {transactions.length === 0 ? (
+          <EmptyState
+            icon={ReceiptText}
+            title="No transactions yet"
+            description="Add money to get started. Deposits and investments will appear here."
+            className="mt-4"
+          />
+        ) : (
+          <ul className="mt-4 divide-y divide-black/10 border-y border-black/10">
+            {transactions.map((transaction) => {
+              const type = transaction.type as TransactionType;
+              const isCredit = creditTypes.includes(type);
+              return (
+                <li key={transaction.id} className="flex items-center justify-between gap-4 py-4">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={cn(
+                        "flex size-9 shrink-0 items-center justify-center rounded-full",
+                        isCredit ? "bg-emerald-500/10 text-emerald-700" : "bg-black/5 text-muted-foreground"
+                      )}
+                    >
+                      {isCredit ? <ArrowDownLeft className="size-4" /> : <ArrowUpRight className="size-4" />}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">{typeLabels[type] ?? type}</p>
+                      <p className="truncate text-xs text-muted-foreground">
+                        {transaction.description ?? transaction.reference} · {formatDateTime(transaction.created_at)}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="shrink-0 text-right">
+                    <p className={cn("text-sm font-semibold tabular-nums", isCredit && "text-emerald-700")}>
+                      {isCredit ? "+" : "−"}
+                      {formatCurrency(transaction.amount)}
+                    </p>
+                    <StatusBadge status={transaction.status} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

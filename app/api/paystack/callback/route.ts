@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   const reference = new URL(request.url).searchParams.get("reference");
 
   if (!reference) {
-    return NextResponse.redirect(`${siteUrl}/wallet?deposit=failed`);
+    return NextResponse.redirect(`${siteUrl}/portfolio?deposit=failed`);
   }
 
   try {
@@ -70,9 +70,9 @@ export async function GET(request: Request) {
 
     if (updateError) throw new Error(updateError.message);
 
-    return NextResponse.redirect(`${siteUrl}/wallet?deposit=success`);
+    return NextResponse.redirect(`${siteUrl}/portfolio?deposit=success`);
   } catch (error) {
     console.error("Paystack callback failed:", error);
-    return NextResponse.redirect(`${siteUrl}/wallet?deposit=failed`);
+    return NextResponse.redirect(`${siteUrl}/portfolio?deposit=failed`);
   }
 }

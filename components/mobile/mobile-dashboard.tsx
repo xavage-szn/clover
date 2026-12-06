@@ -84,14 +84,14 @@ export function MobileDashboard({
           <CloverLogo height={32} />
         </Link>
         <div className="flex items-center gap-1">
-          <button
-            type="button"
+          <Link
+            href="/notifications"
             aria-label="Notifications"
             className="relative rounded-full p-2 text-foreground transition-colors hover:bg-white/60"
           >
             <Bell className="size-5" strokeWidth={1.8} />
             <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-emerald-500 ring-2 ring-white" />
-          </button>
+          </Link>
           <Link
             href="/profile"
             aria-label="Profile"

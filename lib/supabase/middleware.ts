@@ -34,6 +34,7 @@ export async function updateSession(request: NextRequest) {
     "/dashboard",
     "/wallet",
     "/more",
+    "/notifications",
     "/investments",
     "/offers",
     "/portfolio",

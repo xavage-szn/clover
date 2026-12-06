@@ -243,6 +243,7 @@ export default async function OfferDetailPage({ params }: { params: { id: string
               status={offer.status}
               isFarmer={isFarmer}
               canAct={isParticipant}
+              waitingOnOther={offer.updated_by === user.id}
               fundingModel={listing?.funding_model ?? "equity"}
               currentTerms={{
                 amount: Number(offer.amount),

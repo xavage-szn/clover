@@ -81,6 +81,8 @@ export type BotDecision =
   | {
       action: "counter";
       message: string;
+      /** The amount the farmer proposes. Equal to the investor's amount unless it needed adjusting. */
+      amount: number;
       equity: number | null;
       fixedGain: number | null;
       duration: number;
@@ -143,50 +145,80 @@ export function decide(input: NegotiationInput): BotDecision {
 
   if (signals.rude) return { action: "reject", message: say("rejectRude") };
 
-  // Rule 1: the cheque has to fit what the farm still needs.
-  if (remaining < 1000 || offer.amount > remaining + 0.01) {
-    return { action: "reject", message: say("rejectOver") };
-  }
-  // Rule 2: and clear a minimum worth the paperwork.
-  if (offer.amount < floor) return { action: "reject", message: say("rejectLow") };
+  // Nothing left to fund: nothing to adjust either.
+  if (remaining < 1000) return { action: "reject", message: say("rejectFunded") };
 
-  // Rule 3: the terms. A friendly, serious investor gets a little more room.
+  // The farmer would rather adjust the cheque than turn it away: trim it to what the farm still
+  // needs, or ask for the minimum worth the paperwork.
+  const roundDown = (value: number) => Math.floor(value / 1000) * 1000;
+  const roundUp = (value: number) => Math.ceil(value / 1000) * 1000;
+  let newAmount = offer.amount;
+  let amountKind: Kind | null = null;
+  if (offer.amount > remaining + 0.01) {
+    newAmount = roundDown(remaining);
+    amountKind = "amountOver";
+  } else if (offer.amount < floor) {
+    newAmount = Math.min(roundUp(floor), roundDown(remaining));
+    amountKind = "amountLow";
+  }
+
+  // The terms. A friendly, serious investor gets a little more room.
   const goodwill = (signals.polite ? 0.02 : 0) + (signals.thanks ? 0.02 : 0) + (signals.serious ? 0.03 : 0);
   const tolerance = 0.05 + mood + goodwill;
   const gap = demandGap(input);
+  const termsOk = gap <= tolerance;
+  const termsNear = gap <= tolerance * 5;
 
-  if (gap <= tolerance) return { action: "accept", message: say("accept") };
+  // Each round the farmer moves further towards the investor, starting from halfway.
+  // A request far outside the listing is first answered with the listed terms.
+  const share = termsNear ? Math.min(0.9, 0.5 + 0.15 * round) : 0;
+  const equity =
+    listing.funding_model === "equity" && listing.equity_offered && offer.equity_offered !== null
+      ? roundHalf(listing.equity_offered + (offer.equity_offered - listing.equity_offered) * share)
+      : offer.equity_offered;
+  const fixedGain =
+    listing.funding_model === "fixed_gain" && listing.fixed_gain_rate && offer.fixed_gain_rate !== null
+      ? roundHalf(listing.fixed_gain_rate + (offer.fixed_gain_rate - listing.fixed_gain_rate) * share)
+      : offer.fixed_gain_rate;
+  const duration =
+    offer.duration_months < listing.duration_months * 0.7
+      ? Math.round(listing.duration_months + (offer.duration_months - listing.duration_months) * share)
+      : offer.duration_months;
+  const counterTerms = termsText(listing.funding_model, equity, fixedGain, duration);
+
+  const counter = (amount: number, message: string): BotDecision => ({
+    action: "counter",
+    amount,
+    equity: termsOk && amountKind ? offer.equity_offered : equity,
+    fixedGain: termsOk && amountKind ? offer.fixed_gain_rate : fixedGain,
+    duration: termsOk && amountKind ? offer.duration_months : duration,
+    message: message + (round > 0 ? ` ${pick(MOVED_NOTES)}` : ""),
+  });
+
+  if (amountKind) {
+    // An investor who keeps insisting on an amount the farm cannot take is eventually declined.
+    if (round > MAX_COUNTER_ROUNDS) {
+      return { action: "reject", message: say(amountKind === "amountOver" ? "rejectOver" : "rejectLow") };
+    }
+    const ctx: Ctx = { ...base, newAmount: naira(newAmount), counter: counterTerms };
+    const termsClause = termsOk
+      ? pick([` The terms you suggested (${base.ask}) work for me.`, ` I'm happy with your terms of ${base.ask}.`])
+      : ` On the terms, I can do ${counterTerms}.`;
+    return counter(newAmount, say(amountKind, ctx) + termsClause);
+  }
+
+  if (termsOk) return { action: "accept", message: say("accept") };
 
   if (round >= MAX_COUNTER_ROUNDS) {
     // After several rounds the farmer either gives in or walks away.
-    return gap <= tolerance * 5
+    return termsNear
       ? { action: "accept", message: say("acceptReluctant") }
       : { action: "reject", message: say("rejectTerms") };
   }
 
-  if (gap <= tolerance * 5) {
-    // Each round the farmer moves further towards the investor, starting from halfway.
-    const share = Math.min(0.9, 0.5 + 0.15 * round);
-    const equity =
-      listing.funding_model === "equity" && listing.equity_offered && offer.equity_offered !== null
-        ? roundHalf(listing.equity_offered + (offer.equity_offered - listing.equity_offered) * share)
-        : offer.equity_offered;
-    const fixedGain =
-      listing.funding_model === "fixed_gain" && listing.fixed_gain_rate && offer.fixed_gain_rate !== null
-        ? roundHalf(listing.fixed_gain_rate + (offer.fixed_gain_rate - listing.fixed_gain_rate) * share)
-        : offer.fixed_gain_rate;
-    const duration =
-      offer.duration_months < listing.duration_months * 0.7
-        ? Math.round(listing.duration_months + (offer.duration_months - listing.duration_months) * share)
-        : offer.duration_months;
-    const counterText = termsText(listing.funding_model, equity, fixedGain, duration);
-    return {
-      action: "counter",
-      equity,
-      fixedGain,
-      duration,
-      message: say("counter", { ...base, counter: counterText }) + (round > 0 ? ` ${pick(MOVED_NOTES)}` : ""),
-    };
+  if (termsNear || round < 2) {
+    const message = say("counter", { ...base, counter: counterTerms });
+    return counter(offer.amount, termsNear ? message : `${message} ${pick(FIRM_NOTES)}`);
   }
 
   return { action: "reject", message: say("rejectTerms") };
@@ -197,17 +229,34 @@ export function decide(input: NegotiationInput): BotDecision {
 // ─────────────────────────────────────────────────────────────────────────────
 
 type Tone = "warm" | "formal" | "casual" | "brisk";
-type Kind = "accept" | "acceptReluctant" | "counter" | "rejectLow" | "rejectOver" | "rejectTerms" | "rejectRude";
+type Kind =
+  | "accept"
+  | "acceptReluctant"
+  | "counter"
+  | "amountOver"
+  | "amountLow"
+  | "rejectFunded"
+  | "rejectLow"
+  | "rejectOver"
+  | "rejectTerms"
+  | "rejectRude";
 type Ctx = {
   name: string;
   title: string;
   amount: string;
   floor: string;
   remaining: string;
+  newAmount?: string;
   ask: string;
   listed: string;
   counter: string;
 };
+
+const FIRM_NOTES = [
+  "Those are the terms I listed, and they are what the farm needs.",
+  "That is where my listing stands.",
+  "I would like to stay close to what I listed.",
+];
 
 const MOVED_NOTES = [
   "That already moves me closer to you than before.",
@@ -260,6 +309,48 @@ const BODY: Record<Kind, Record<Tone, string[]>> = {
       "Close, but not quite. Can you do {counter}? Then we're good.",
     ],
     brisk: ["{ask} is too high. My counter: {counter}.", "Not at {ask}. I can do {counter}."],
+  },
+  amountOver: {
+    warm: [
+      "{title} only needs {remaining} more, so I can take up to {newAmount} from you instead of {amount}.",
+      "That's very generous, {name}! The round only has {remaining} left, so could we settle on {newAmount}?",
+    ],
+    formal: [
+      "The farm requires only {remaining} to complete this round. I would propose {newAmount} rather than {amount}.",
+      "Your offer of {amount} exceeds the remaining requirement of {remaining}. May I suggest {newAmount}?",
+    ],
+    casual: [
+      "Ha, that's more than we need! Only {remaining} left, so how about {newAmount}?",
+      "We're nearly full, only {remaining} to go. Can you do {newAmount} instead of {amount}?",
+    ],
+    brisk: [
+      "Only {remaining} left. I can take {newAmount}, not {amount}.",
+      "{amount} is over what's needed. Make it {newAmount}.",
+    ],
+  },
+  amountLow: {
+    warm: [
+      "Thank you for the interest, {name}! To make this worth setting up, could you go up to {newAmount}? {amount} is a little under what I need.",
+      "I appreciate the offer. Could we make it {newAmount}? That's the smallest cheque that really helps the farm.",
+    ],
+    formal: [
+      "{amount} falls below the minimum of {floor} for this opportunity. I would propose {newAmount}.",
+      "To proceed, the investment would need to be at least {floor}. Would {newAmount} be acceptable?",
+    ],
+    casual: [
+      "That's a bit small for us. Could you stretch to {newAmount}?",
+      "Little light on the amount, {amount}. Any chance you can do {newAmount}?",
+    ],
+    brisk: [
+      "{amount} is too small. I need {newAmount}.",
+      "Minimum is {floor}. Can you do {newAmount}?",
+    ],
+  },
+  rejectFunded: {
+    warm: ["Thank you so much, {name}! Sadly {title} is now almost fully funded, so there's nothing left for me to take. Please look at my other listings!"],
+    formal: ["Thank you for your interest. {title} is now fully subscribed, so I am unable to proceed. Kind regards."],
+    casual: ["Ah, so close! {title} just filled up, so I can't take any more. Have a look at the other farms!"],
+    brisk: ["{title} is fully funded. Nothing left to take."],
   },
   rejectLow: {
     warm: [

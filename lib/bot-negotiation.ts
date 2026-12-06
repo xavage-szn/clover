@@ -80,7 +80,7 @@ export async function runBotReply(offerId: string): Promise<BotReplyResult> {
     const { error } = await (botClient as unknown as SupabaseClient).rpc("respond_offer", {
       p_offer_id: offerId,
       p_action: decision.action,
-      p_amount: decision.action === "counter" ? Number(offer.amount) : null,
+      p_amount: decision.action === "counter" ? decision.amount : null,
       p_equity_offered: decision.action === "counter" ? decision.equity : null,
       p_fixed_gain_rate: decision.action === "counter" ? decision.fixedGain : null,
       p_duration_months: decision.action === "counter" ? decision.duration : null,

@@ -42,6 +42,8 @@ export type OfferResponsePanelProps = {
   canAct: boolean;
   fundingModel: FundingModel;
   currentTerms: OfferTerms;
+  /** True when your own proposal is the latest one, so you wait for the other side to answer it. */
+  waitingOnOther?: boolean;
 };
 
 const statusVariants: Record<string, "warning" | "default" | "success" | "destructive" | "secondary"> = {
@@ -72,6 +74,7 @@ export function OfferResponsePanel({
   canAct,
   fundingModel,
   currentTerms,
+  waitingOnOther = false,
 }: OfferResponsePanelProps) {
   const router = useRouter();
   const { toast } = useToast();
@@ -167,18 +170,21 @@ export function OfferResponsePanel({
     }
   }
 
-  const showAccept = isFarmer || status === "countered";
+  // You can accept what the other side proposed, never your own latest proposal.
+  const showAccept = !waitingOnOther;
 
   return (
     <Card className="bg-white/90 backdrop-blur-sm">
       <CardHeader>
         <CardTitle className="text-lg">
-          {isFarmer ? "Respond to this offer" : "Continue the negotiation"}
+          {waitingOnOther ? "Waiting for a reply" : isFarmer ? "Respond to this offer" : "Continue the negotiation"}
         </CardTitle>
         <CardDescription>
-          {isFarmer
-            ? "Accept the agreed terms, suggest different terms, or reject the offer."
-            : status === "countered"
+          {waitingOnOther
+            ? "Your latest terms are with the other side. You can still adjust them or withdraw while you wait."
+            : isFarmer
+              ? "Accept the terms, suggest different terms, or reject the offer."
+              : status === "countered"
               ? "The farmer proposed new terms. You can accept them or send another adjustment."
               : "You can adjust the amount, return or terms while the farmer reviews."}
         </CardDescription>

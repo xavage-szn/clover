@@ -21,13 +21,11 @@ import {
   Landmark,
   Bell,
   UserRound,
-  CheckCheck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog } from "@/components/ui/dialog";
 import { BottomNavigation } from "@/components/mobile/bottom-navigation";
 import { CloverLogo } from "@/components/mobile/clover-logo";
 import {
@@ -37,8 +35,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn, formatCurrency, formatDate } from "@/lib/utils";
-import type { Notification as AppNotification, Profile } from "@/lib/types";
+import { cn, formatCurrency } from "@/lib/utils";
+import type { Profile } from "@/lib/types";
 
 type NavItem = { href: string; label: string; icon: React.ElementType };
 
@@ -83,46 +81,29 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [notificationsOpen, setNotificationsOpen] = React.useState(false);
-  const [notifications, setNotifications] = React.useState<AppNotification[]>([]);
-  const [notificationsLoading, setNotificationsLoading] = React.useState(false);
+  const [unreadCount, setUnreadCount] = React.useState(0);
 
+  // The bell shows a dot while there are unread notifications; the list lives on its own page.
   React.useEffect(() => {
     let cancelled = false;
-    async function loadNotifications() {
-      setNotificationsLoading(true);
+    async function loadUnread() {
       try {
         const supabase = createClient() as unknown as SupabaseClient;
-        const { data } = await supabase
+        const { count } = await supabase
           .from("notifications")
-          .select("*")
+          .select("id", { count: "exact", head: true })
           .eq("user_id", profile.id)
-          .order("created_at", { ascending: false })
-          .limit(6);
-        if (!cancelled) setNotifications((data ?? []) as AppNotification[]);
+          .eq("read", false);
+        if (!cancelled) setUnreadCount(count ?? 0);
       } catch {
-        if (!cancelled) setNotifications([]);
-      } finally {
-        if (!cancelled) setNotificationsLoading(false);
+        if (!cancelled) setUnreadCount(0);
       }
     }
-    void loadNotifications();
+    void loadUnread();
     return () => {
       cancelled = true;
     };
-  }, [profile.id, notificationsOpen]);
-
-  async function markAllRead() {
-    const supabase = createClient() as unknown as SupabaseClient;
-    const { error } = await supabase
-      .from("notifications")
-      .update({ read: true })
-      .eq("user_id", profile.id)
-      .eq("read", false);
-    if (!error) {
-      setNotifications((current) => current.map((item) => ({ ...item, read: true })));
-    }
-  }
+  }, [profile.id, pathname]);
 
   const nav =
     profile.role === "admin" ? adminNav : profile.role === "farmer" ? farmerNav : investorNav;
@@ -133,8 +114,6 @@ export function AppShell({
     router.push("/signin");
     router.refresh();
   }
-
-  const unreadCount = notifications.filter((item) => !item.read).length;
 
   return (
     <div className="min-h-dvh bg-transparent">
@@ -189,9 +168,8 @@ export function AppShell({
           <CloverLogo height={32} />
         </Link>
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setNotificationsOpen(true)}
+          <Link
+            href="/notifications"
             aria-label="Notifications"
             className="relative rounded-full p-2 text-foreground/75 transition-colors hover:bg-black/5"
           >
@@ -199,7 +177,7 @@ export function AppShell({
             {unreadCount > 0 ? (
               <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-emerald-500 ring-2 ring-white" />
             ) : null}
-          </button>
+          </Link>
           <Link
             href="/profile"
             aria-label="Your profile"
@@ -229,6 +207,16 @@ export function AppShell({
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
               <Link href="/portfolio">Portfolio</Link>
             </Button>
+            <Link
+              href="/notifications"
+              aria-label="Notifications"
+              className="relative rounded-full p-2 text-foreground/75 transition-colors hover:bg-black/5"
+            >
+              <Bell className="size-5" />
+              {unreadCount > 0 ? (
+                <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+              ) : null}
+            </Link>
             <Link
               href="/portfolio/deposit"
               className="flex items-center gap-2 rounded-full border border-black bg-white/40 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-black hover:text-white"
@@ -295,62 +283,6 @@ export function AppShell({
 
       <BottomNavigation />
 
-      <Dialog
-        open={notificationsOpen}
-        onOpenChange={setNotificationsOpen}
-        title="Notifications"
-        description="The latest activity on your Clover account."
-      >
-        <div className="space-y-2">
-          {notificationsLoading ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">Loading notifications…</p>
-          ) : notifications.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              You&apos;re all caught up. New activity will appear here.
-            </p>
-          ) : (
-            notifications.map((item) => {
-              const content = (
-                <>
-                  <span className="mt-1.5 size-2 shrink-0 rounded-full bg-emerald-500" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">{item.title}</span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
-                      {item.body}
-                    </span>
-                    <span className="mt-1 block text-[11px] text-muted-foreground">
-                      {formatDate(item.created_at)}
-                    </span>
-                  </span>
-                </>
-              );
-              return item.href ? (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  onClick={() => setNotificationsOpen(false)}
-                  className="flex gap-3 rounded-xl border border-black/5 bg-white/60 p-3 transition-colors hover:bg-white"
-                >
-                  {content}
-                </Link>
-              ) : (
-                <div key={item.id} className="flex gap-3 rounded-xl border border-black/5 bg-white/60 p-3">
-                  {content}
-                </div>
-              );
-            })
-          )}
-        </div>
-        {notifications.some((item) => !item.read) ? (
-          <button
-            type="button"
-            onClick={() => void markAllRead()}
-            className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 hover:underline"
-          >
-            <CheckCheck className="size-4" /> Mark all as read
-          </button>
-        ) : null}
-      </Dialog>
     </div>
   );
 }

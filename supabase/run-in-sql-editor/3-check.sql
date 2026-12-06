@@ -47,3 +47,8 @@ union all
 select 'funding window is 10 minutes', case when (select max_funding_minutes from public.platform_settings where id = 1) = 10 then 'ok' else 'CHECK platform_settings' end
 union all
 select 'demo listings left', (select count(*)::text from public.listings l join public.profiles p on p.id = l.farmer_id where p.email ~* '^(invest|explore)-farmer-[0-9]+@demo\.clover\.app$');
+
+-- Unread message counters (run after 9-message-reads.sql)
+select 'function unread_message_count' as check, case when to_regproc('public.unread_message_count') is not null then 'ok' else 'MISSING' end as result
+union all
+select 'function mark_conversation_read', case when to_regproc('public.mark_conversation_read') is not null then 'ok' else 'MISSING' end;

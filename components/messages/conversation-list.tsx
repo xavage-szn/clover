@@ -53,7 +53,7 @@ export function ConversationList({ conversations }: { conversations: Conversatio
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <p className="truncate text-sm font-semibold">
+                  <p className={cn("truncate text-sm", conversation.unread > 0 && !active ? "font-bold" : "font-semibold")}>
                     {conversation.counterpartName}
                     {conversation.isBot ? (
                       <span className="ml-1.5 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-700 ring-1 ring-emerald-200">
@@ -61,7 +61,17 @@ export function ConversationList({ conversations }: { conversations: Conversatio
                       </span>
                     ) : null}
                   </p>
-                  <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">{timeLabel(conversation.lastAt)}</span>
+                  <span className="flex shrink-0 items-center gap-1.5 text-[11px] tabular-nums text-muted-foreground">
+                    {conversation.unread > 0 && !active ? (
+                      <span
+                        className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold leading-none text-white"
+                        aria-label={`${conversation.unread} unread`}
+                      >
+                        {conversation.unread > 9 ? "9+" : conversation.unread}
+                      </span>
+                    ) : null}
+                    {timeLabel(conversation.lastAt)}
+                  </span>
                 </div>
                 <p className="truncate text-xs text-muted-foreground">{conversation.listingTitle}</p>
                 <p className="mt-0.5 truncate text-sm text-slate-600">

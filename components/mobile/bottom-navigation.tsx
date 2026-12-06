@@ -1,5 +1,7 @@
 "use client";
 
+import * as React from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BarChart3, Home, Sprout, type LucideIcon } from "lucide-react";
@@ -29,6 +31,8 @@ const MORE_PATHS = ["/more", "/notifications", "/profile", "/offers", "/messages
 
 export function BottomNavigation() {
   const pathname = usePathname();
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
   const moreActive = MORE_PATHS.some((path) => pathname.startsWith(path));
 
   const itemClass = (active: boolean) =>
@@ -37,9 +41,13 @@ export function BottomNavigation() {
       active ? "text-emerald-600" : "text-neutral-400 hover:text-neutral-600"
     );
 
-  return (
+  // Rendered straight into the page body, outside every animated wrapper, so it never moves with the content.
+  if (!mounted) return null;
+
+  return createPortal(
     <nav
       aria-label="Mobile navigation"
+      style={{ transform: "translateZ(0)" }}
       className="fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 lg:hidden"
     >
       <div className="mx-auto flex max-w-[17rem] items-center justify-between rounded-full bg-white/85 px-2 py-1.5 shadow-[0_8px_28px_rgba(15,60,35,0.14)] ring-1 ring-black/5 backdrop-blur-xl">
@@ -65,6 +73,7 @@ export function BottomNavigation() {
           <span>More</span>
         </Link>
       </div>
-    </nav>
+    </nav>,
+    document.body
   );
 }

@@ -51,6 +51,15 @@ export default async function ConversationPage({ params }: { params: { id: strin
   const isParticipant = user.id === offer.investor_id || user.id === offer.farmer_id;
   if (!isParticipant && profile?.role !== "admin") notFound();
 
+  // Opening the conversation marks what the other person sent as read.
+  if (isParticipant) {
+    try {
+      await (supabase as unknown as SupabaseClient).rpc("mark_conversation_read", { p_offer_id: offer.id });
+    } catch {
+      // Needs the latest SQL; the conversation still opens without it.
+    }
+  }
+
   const admin = createAdminClient() as unknown as SupabaseClient;
   const [{ data: listingData }, { data: peopleData }, { data: messagesData }] = await Promise.all([
     admin.from("listings").select("*").eq("id", offer.listing_id).maybeSingle(),

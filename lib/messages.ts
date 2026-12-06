@@ -15,6 +15,8 @@ export type Conversation = {
   lastMessage: string | null;
   lastAt: string;
   lastFromMe: boolean;
+  /** Messages from the other person that you have not opened yet. */
+  unread: number;
 };
 
 /** Every negotiation the user takes part in, newest activity first. */
@@ -60,6 +62,17 @@ export async function loadConversations(client: unknown, userId: string): Promis
     if (!lastByOffer.has(row.offer_id)) lastByOffer.set(row.offer_id, row);
   }
 
+  // Unread counts come from the user's own session, so they are always your own.
+  const unreadByOffer = new Map<string, number>();
+  try {
+    const { data: unreadRows } = await supabase.rpc("unread_by_conversation");
+    for (const row of (unreadRows ?? []) as { offer_id: string; unread: number }[]) {
+      unreadByOffer.set(row.offer_id, Number(row.unread));
+    }
+  } catch {
+    // The unread counters arrive with the latest SQL. Until then every conversation shows as read.
+  }
+
   return offers.map((offer) => {
     const iAmInvestor = offer.investor_id === userId;
     const otherId = iAmInvestor ? offer.farmer_id : offer.investor_id;
@@ -77,6 +90,7 @@ export async function loadConversations(client: unknown, userId: string): Promis
       lastMessage: last?.body ?? offer.latest_message,
       lastAt: last?.created_at ?? offer.updated_at,
       lastFromMe: last ? last.sender_id === userId : offer.updated_by === userId,
+      unread: unreadByOffer.get(offer.id) ?? 0,
     };
   });
 }

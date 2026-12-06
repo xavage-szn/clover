@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BottomNavigation } from "@/components/mobile/bottom-navigation";
 import { CloverLogo } from "@/components/mobile/clover-logo";
+import { MessengerIcon } from "@/components/messages/messenger-icon";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -175,6 +176,7 @@ export function AppShell({
           <CloverLogo height={32} />
         </Link>
         <div className="flex items-center gap-1">
+          {profile.role !== "admin" ? <MessengerIcon userId={profile.id} /> : null}
           <Link
             href="/notifications"
             aria-label="Notifications"
@@ -214,6 +216,7 @@ export function AppShell({
             <Button asChild variant="ghost" size="sm" className="hidden sm:inline-flex">
               <Link href="/portfolio">Portfolio</Link>
             </Button>
+            {profile.role !== "admin" ? <MessengerIcon userId={profile.id} /> : null}
             <Link
               href="/notifications"
               aria-label="Notifications"

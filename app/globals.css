@@ -425,3 +425,18 @@
   .loader-v { animation: none; background: #0a0a0a; }
   .loader-logo-in, .loader-logo-out { animation-duration: 0.01s; }
 }
+
+/* Flip clock digits: the new number folds down into place */
+@keyframes flip-digit {
+  0% { transform: rotateX(-90deg); opacity: 0; }
+  60% { opacity: 1; }
+  100% { transform: rotateX(0deg); opacity: 1; }
+}
+.flip-digit {
+  display: inline-block;
+  transform-origin: 50% 0;
+  animation: flip-digit 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flip-digit { animation-duration: 0.01s; }
+}

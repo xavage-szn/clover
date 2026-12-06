@@ -33,6 +33,7 @@ export async function updateSession(request: NextRequest) {
   const protectedPaths = [
     "/dashboard",
     "/wallet",
+    "/more",
     "/investments",
     "/offers",
     "/portfolio",

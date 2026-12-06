@@ -1,21 +1,8 @@
 "use client";
 
-import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BarChart3,
-  Handshake,
-  Heart,
-  Home,
-  LifeBuoy,
-  Scale,
-  Sprout,
-  UserRound,
-  Vote,
-  type LucideIcon,
-} from "lucide-react";
-import { Dialog } from "@/components/ui/dialog";
+import { BarChart3, Home, Sprout, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Tab = { href: string; label: string; icon: LucideIcon; match: (path: string) => boolean };
@@ -24,15 +11,6 @@ const TABS: Tab[] = [
   { href: "/", label: "Home", icon: Home, match: (path) => path === "/" || path.startsWith("/dashboard") },
   { href: "/listings", label: "Invest", icon: Sprout, match: (path) => path.startsWith("/listings") || path.startsWith("/invest") },
   { href: "/portfolio", label: "Portfolio", icon: BarChart3, match: (path) => path.startsWith("/portfolio") },
-];
-
-const MORE_LINKS: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/profile", label: "Profile", icon: UserRound },
-  { href: "/offers", label: "Offers", icon: Handshake },
-  { href: "/wishlist", label: "Wishlist", icon: Heart },
-  { href: "/disbursements", label: "Voting", icon: Vote },
-  { href: "/disputes", label: "Disputes", icon: Scale },
-  { href: "/help", label: "Help centre", icon: LifeBuoy },
 ];
 
 /** Four filled dots, the "More" glyph. */
@@ -47,88 +25,46 @@ function DotsGlyph({ className }: { className?: string }) {
   );
 }
 
-const MORE_PATHS = ["/profile", "/offers", "/wishlist", "/disbursements", "/disputes", "/help", "/investments", "/my-listings"];
+const MORE_PATHS = ["/more", "/profile", "/offers", "/wishlist", "/disbursements", "/disputes", "/help", "/investments", "/my-listings"];
 
 export function BottomNavigation() {
   const pathname = usePathname();
-  const [moreOpen, setMoreOpen] = React.useState(false);
+  const moreActive = MORE_PATHS.some((path) => pathname.startsWith(path));
 
-  React.useEffect(() => setMoreOpen(false), [pathname]);
-
-  const moreActive = moreOpen || MORE_PATHS.some((path) => pathname.startsWith(path));
+  const itemClass = (active: boolean) =>
+    cn(
+      "group flex min-w-[3.25rem] flex-1 flex-col items-center gap-0.5 rounded-full py-0.5 text-[10px] font-medium transition-colors duration-300",
+      active ? "text-emerald-600" : "text-neutral-400 hover:text-neutral-600"
+    );
 
   return (
-    <>
-      <nav
-        aria-label="Mobile navigation"
-        className="fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 lg:hidden"
-      >
-        <div className="mx-auto flex max-w-md items-center justify-between rounded-full bg-white/85 px-3 py-2.5 shadow-[0_10px_40px_rgba(15,60,35,0.16)] ring-1 ring-black/5 backdrop-blur-xl">
-          {TABS.map((tab) => {
-            const active = tab.match(pathname);
-            const Icon = tab.icon;
-            return (
-              <Link
-                key={tab.href}
-                href={tab.href}
-                aria-current={active ? "page" : undefined}
+    <nav
+      aria-label="Mobile navigation"
+      className="fixed inset-x-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 lg:hidden"
+    >
+      <div className="mx-auto flex max-w-[17rem] items-center justify-between rounded-full bg-white/85 px-2 py-1.5 shadow-[0_8px_28px_rgba(15,60,35,0.14)] ring-1 ring-black/5 backdrop-blur-xl">
+        {TABS.map((tab) => {
+          const active = tab.match(pathname);
+          const Icon = tab.icon;
+          return (
+            <Link key={tab.href} href={tab.href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
+              <Icon
                 className={cn(
-                  "group flex min-w-[4.25rem] flex-1 flex-col items-center gap-1 rounded-full py-1 text-[13px] font-medium transition-colors duration-300",
-                  active ? "text-emerald-600" : "text-neutral-400 hover:text-neutral-600"
+                  "size-[18px] transition-transform duration-300 group-active:scale-90",
+                  active && "scale-105 fill-emerald-500/25"
                 )}
-              >
-                <Icon
-                  className={cn(
-                    "size-7 transition-transform duration-300 group-active:scale-90",
-                    active && "scale-105 fill-emerald-500/25"
-                  )}
-                  strokeWidth={active ? 2.4 : 2.2}
-                />
-                <span>{tab.label}</span>
-              </Link>
-            );
-          })}
+                strokeWidth={active ? 2.4 : 2.2}
+              />
+              <span>{tab.label}</span>
+            </Link>
+          );
+        })}
 
-          <button
-            type="button"
-            onClick={() => setMoreOpen(true)}
-            aria-haspopup="dialog"
-            aria-expanded={moreOpen}
-            className={cn(
-              "group flex min-w-[4.25rem] flex-1 flex-col items-center gap-1 rounded-full py-1 text-[13px] font-medium transition-colors duration-300",
-              moreActive ? "text-emerald-600" : "text-neutral-400 hover:text-neutral-600"
-            )}
-          >
-            <DotsGlyph className="size-7 transition-transform duration-300 group-active:scale-90" />
-            <span>More</span>
-          </button>
-        </div>
-      </nav>
-
-      <Dialog
-        open={moreOpen}
-        onOpenChange={setMoreOpen}
-        title="More"
-        description="Everything else in your Clover account."
-      >
-        <div className="grid grid-cols-3 gap-3">
-          {MORE_LINKS.map((link) => {
-            const Icon = link.icon;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="flex flex-col items-center gap-2 rounded-2xl border border-black/5 bg-white/70 px-2 py-4 text-center text-xs font-medium transition-colors hover:bg-white"
-              >
-                <span className="flex size-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-700">
-                  <Icon className="size-5" />
-                </span>
-                {link.label}
-              </Link>
-            );
-          })}
-        </div>
-      </Dialog>
-    </>
+        <Link href="/more" aria-current={moreActive ? "page" : undefined} className={itemClass(moreActive)}>
+          <DotsGlyph className="size-[18px] transition-transform duration-300 group-active:scale-90" />
+          <span>More</span>
+        </Link>
+      </div>
+    </nav>
   );
 }

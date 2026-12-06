@@ -1,7 +1,15 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
 
+const AUTH_PATHS = ["/signin", "/signup", "/onboarding"];
+
 export function PublicHeader() {
+  const pathname = usePathname();
+  if (AUTH_PATHS.some((path) => pathname.startsWith(path))) return null;
+
   return (
     <header className="sticky top-0 z-20 border-b-2 border-black bg-transparent">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">

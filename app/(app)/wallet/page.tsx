@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 
 import { DepositDialog } from "@/app/(app)/wallet/deposit-dialog";
+import { MobileWallet, ResponsiveWallet } from "@/components/mobile/mobile-wallet";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatCard } from "@/components/ui/stat-card";
@@ -25,7 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { createClient } from "@/lib/supabase/server";
-import type { TransactionType } from "@/lib/types";
+import type { Transaction, TransactionType } from "@/lib/types";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -75,14 +76,17 @@ export default async function WalletPage({
   const escrowBalance = Number(walletResult.data?.escrow_balance ?? 0);
   // Deposit credits create an internal ledger row; the pending row already
   // represents the same payment in the history.
-  const transactions = (transactionsResult.data ?? []).filter(
+  const transactions = ((transactionsResult.data ?? []) as Transaction[]).filter(
     (transaction) => !transaction.reference.startsWith("CR-")
   );
+  const totalInvested = transactions
+    .filter((item) => item.type === "investment" && item.status === "completed")
+    .reduce((total, item) => total + Number(item.amount), 0);
 
   const rawDeposit = searchParams?.deposit;
   const depositStatus = Array.isArray(rawDeposit) ? rawDeposit[0] : rawDeposit;
 
-  return (
+  const desktop = (
     <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:py-10">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -221,5 +225,24 @@ export default async function WalletPage({
         </CardContent>
       </Card>
     </div>
+  );
+
+  return (
+    <ResponsiveWallet
+      desktop={desktop}
+      mobile={
+        <MobileWallet
+          balance={balance}
+          escrowBalance={escrowBalance}
+          totalInvested={totalInvested}
+          transactions={transactions}
+          role={role}
+          depositOpen={depositStatus === "open"}
+          depositStatus={
+            depositStatus === "success" || depositStatus === "failed" ? depositStatus : undefined
+          }
+        />
+      }
+    />
   );
 }

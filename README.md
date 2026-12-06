@@ -32,6 +32,10 @@ escrow and returned to the investor's available balance if the farmer rejects.
    - `supabase/migrations/20260101000000_initial.sql` — core tables, RLS, money RPCs
    - `supabase/migrations/20260102000000_offers.sql` — offers, messages, mediation balances
 
+   If you already applied an older version of the first migration, run
+   `supabase/fixes/001_fix_handle_new_user.sql` once to repair the signup trigger. The app's
+   signup endpoint works without it, but the demo seeder needs the corrected trigger.
+
 4. Start the app:
 
    ```bash
@@ -66,6 +70,8 @@ escrow and returned to the investor's available balance if the farmer rejects.
 
 1. **Sign up** — pick farmer or investor first; the rest of the form changes to match that account
    type. KYC fields are typed and validated (phone, DOB calendar, bank details, government ID).
+   For this test site the account is confirmed server-side immediately — no verification email is
+   sent and no inbox step is required.
 2. **Sign in** — email/password with Supabase Auth; successful sign-in lands on the home page with
    all active opportunities.
 3. **Deposit** — the `+` next to the wallet balance in the navbar opens Paystack checkout.
@@ -79,6 +85,17 @@ escrow and returned to the investor's available balance if the farmer rejects.
    their listings, who invested, and how much.
 7. **Admin** — review KYC and listings, inspect investments and offers, resolve disputes, and run
    payouts.
+
+## Mobile experience
+
+The app is mobile-first. On screens below the `lg` breakpoint, the dashboard shows a compact
+investor home, the sidebar is replaced by a fixed emerald bottom navigation bar (Home, Invest,
+Wishlist, Wallet, Profile), and forms use pill inputs with soft shadows over the persistent white
+aurora background. The desktop layouts remain available at larger widths.
+
+Signup runs as a five-stage mobile flow: account type, personal information, credentials, identity
+verification, and terms, followed by an automatic welcome transition into the dashboard. Demo
+opportunities live in `lib/mock/opportunities.ts` and are clearly labelled as illustrative.
 
 ## Commands
 

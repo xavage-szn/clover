@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   LayoutDashboard,
   Sprout,
@@ -12,19 +13,23 @@ import {
   Scale,
   ShieldCheck,
   LogOut,
-  Menu,
-  X,
   ChevronDown,
   CircleHelp,
   Search,
   Plus,
   BriefcaseBusiness,
   Landmark,
+  Bell,
+  UserRound,
+  CheckCheck,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Dialog } from "@/components/ui/dialog";
+import { BottomNavigation } from "@/components/mobile/bottom-navigation";
+import { CloverLogo } from "@/components/mobile/clover-logo";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,8 +37,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { cn, formatCurrency } from "@/lib/utils";
-import type { Profile } from "@/lib/types";
+import { cn, formatCurrency, formatDate } from "@/lib/utils";
+import type { Notification as AppNotification, Profile } from "@/lib/types";
 
 type NavItem = { href: string; label: string; icon: React.ElementType };
 
@@ -80,9 +85,46 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const [mobileOpen, setMobileOpen] = React.useState(false);
+  const [notificationsOpen, setNotificationsOpen] = React.useState(false);
+  const [notifications, setNotifications] = React.useState<AppNotification[]>([]);
+  const [notificationsLoading, setNotificationsLoading] = React.useState(false);
 
-  React.useEffect(() => setMobileOpen(false), [pathname]);
+  React.useEffect(() => {
+    let cancelled = false;
+    async function loadNotifications() {
+      setNotificationsLoading(true);
+      try {
+        const supabase = createClient() as unknown as SupabaseClient;
+        const { data } = await supabase
+          .from("notifications")
+          .select("*")
+          .eq("user_id", profile.id)
+          .order("created_at", { ascending: false })
+          .limit(6);
+        if (!cancelled) setNotifications((data ?? []) as AppNotification[]);
+      } catch {
+        if (!cancelled) setNotifications([]);
+      } finally {
+        if (!cancelled) setNotificationsLoading(false);
+      }
+    }
+    void loadNotifications();
+    return () => {
+      cancelled = true;
+    };
+  }, [profile.id, notificationsOpen]);
+
+  async function markAllRead() {
+    const supabase = createClient() as unknown as SupabaseClient;
+    const { error } = await supabase
+      .from("notifications")
+      .update({ read: true })
+      .eq("user_id", profile.id)
+      .eq("read", false);
+    if (!error) {
+      setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+    }
+  }
 
   const nav =
     profile.role === "admin" ? adminNav : profile.role === "farmer" ? farmerNav : investorNav;
@@ -94,34 +136,16 @@ export function AppShell({
     router.refresh();
   }
 
+  const unreadCount = notifications.filter((item) => !item.read).length;
+
   return (
     <div className="min-h-screen bg-transparent">
-      {mobileOpen ? (
-        <div
-          className="fixed inset-0 z-30 bg-black/40 lg:hidden"
-          onClick={() => setMobileOpen(false)}
-        />
-      ) : null}
-
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-black bg-transparent transition-transform duration-200 lg:translate-x-0",
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
-        )}
-      >
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-black bg-transparent lg:flex">
         <div className="flex h-16 items-center justify-between border-b px-6">
           <Link href="/" className="flex items-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/clover.png" alt="clover" className="h-8 w-auto brightness-0" />
           </Link>
-          <button
-            type="button"
-            className="text-muted-foreground lg:hidden"
-            onClick={() => setMobileOpen(false)}
-            aria-label="Close menu"
-          >
-            <X className="size-5" />
-          </button>
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto p-3">
@@ -162,17 +186,35 @@ export function AppShell({
         </div>
       </aside>
 
+      <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-black/10 bg-white/70 px-4 backdrop-blur-md lg:hidden">
+        <Link href="/" aria-label="Clover home" className="flex items-center">
+          <CloverLogo height={32} />
+        </Link>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setNotificationsOpen(true)}
+            aria-label="Notifications"
+            className="relative rounded-full p-2 text-foreground/75 transition-colors hover:bg-black/5"
+          >
+            <Bell className="size-5" />
+            {unreadCount > 0 ? (
+              <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+            ) : null}
+          </button>
+          <Link
+            href="/profile"
+            aria-label="Your profile"
+            className="rounded-full p-2 text-foreground/75 transition-colors hover:bg-black/5"
+          >
+            <UserRound className="size-5" />
+          </Link>
+        </div>
+      </header>
+
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b-2 border-black bg-transparent px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-black/10 bg-transparent px-4 sm:px-6 lg:border-b-2 lg:border-black">
           <div className="flex items-center gap-4">
-            <button
-              type="button"
-              className="rounded-md p-2 text-muted-foreground hover:bg-secondary lg:hidden"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open menu"
-            >
-              <Menu className="size-5" />
-            </button>
             <Link href="/" className="hidden shrink-0 items-center lg:flex">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/clover.png" alt="clover" className="h-7 w-auto brightness-0" />
@@ -250,8 +292,67 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-7xl px-4 pb-28 pt-6 sm:px-6 lg:pb-8 lg:pt-8">{children}</main>
       </div>
+
+      <BottomNavigation />
+
+      <Dialog
+        open={notificationsOpen}
+        onOpenChange={setNotificationsOpen}
+        title="Notifications"
+        description="The latest activity on your Clover account."
+      >
+        <div className="space-y-2">
+          {notificationsLoading ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">Loading notifications…</p>
+          ) : notifications.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              You&apos;re all caught up. New activity will appear here.
+            </p>
+          ) : (
+            notifications.map((item) => {
+              const content = (
+                <>
+                  <span className="mt-1.5 size-2 shrink-0 rounded-full bg-emerald-500" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium">{item.title}</span>
+                    <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">
+                      {item.body}
+                    </span>
+                    <span className="mt-1 block text-[11px] text-muted-foreground">
+                      {formatDate(item.created_at)}
+                    </span>
+                  </span>
+                </>
+              );
+              return item.href ? (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  onClick={() => setNotificationsOpen(false)}
+                  className="flex gap-3 rounded-xl border border-black/5 bg-white/60 p-3 transition-colors hover:bg-white"
+                >
+                  {content}
+                </Link>
+              ) : (
+                <div key={item.id} className="flex gap-3 rounded-xl border border-black/5 bg-white/60 p-3">
+                  {content}
+                </div>
+              );
+            })
+          )}
+        </div>
+        {notifications.some((item) => !item.read) ? (
+          <button
+            type="button"
+            onClick={() => void markAllRead()}
+            className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 hover:underline"
+          >
+            <CheckCheck className="size-4" /> Mark all as read
+          </button>
+        ) : null}
+      </Dialog>
     </div>
   );
 }

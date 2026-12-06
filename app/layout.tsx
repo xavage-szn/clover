@@ -11,13 +11,18 @@ export const metadata: Metadata = {
   },
   description:
     "Clover connects small agro businesses with investors. List opportunities, negotiate offers, and release funds with investor approval.",
+  icons: {
+    icon: "/Favicon.png",
+    shortcut: "/Favicon.png",
+    apple: "/Favicon.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <ShaderBackground className="pointer-events-none fixed inset-0 z-0 h-screen w-full rotate-180" />
+        <ShaderBackground className="fixed inset-0 z-0 h-screen w-full" />
         <div className="relative z-10">
           <ToastProvider>
             <PageTransition>{children}</PageTransition>

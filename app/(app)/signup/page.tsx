@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SignUpForm } from "./signup-form";
+import { MobileSignupFlow } from "./mobile-signup-flow";
 
 export const metadata: Metadata = {
   title: "Create your account | Clover",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function SignUpPage() {
-  return <SignUpForm />;
+  return <MobileSignupFlow />;
 }

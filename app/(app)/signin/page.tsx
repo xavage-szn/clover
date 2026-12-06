@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SignInForm } from "./signin-form";
+import { MobileSignIn } from "./mobile-signin";
 
 export const metadata: Metadata = {
   title: "Sign in | Clover",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function SignInPage() {
-  return <SignInForm />;
+  return <MobileSignIn />;
 }

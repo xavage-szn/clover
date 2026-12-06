@@ -242,7 +242,7 @@ as $$
 declare
   v_role text := new.raw_user_meta_data->>'role';
 begin
-  if v_role not in ('farmer', 'investor') then
+  if v_role is null or v_role not in ('farmer', 'investor') then
     return new;
   end if;
 
@@ -266,7 +266,7 @@ begin
     nullif(new.raw_user_meta_data->>'bank_name', ''),
     nullif(new.raw_user_meta_data->>'bank_account_number', ''),
     nullif(new.raw_user_meta_data->>'bank_account_name', ''),
-    case when new.raw_user_meta_data->>'id_number' is null then 'not_started' else 'pending' end,
+    (case when new.raw_user_meta_data->>'id_number' is null then 'not_started' else 'pending' end)::public.kyc_status,
     case when new.raw_user_meta_data->>'id_number' is null then null else now() end
   )
   on conflict (id) do nothing;

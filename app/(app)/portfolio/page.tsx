@@ -23,7 +23,7 @@ export const metadata = {
 export default async function PortfolioPage({
   searchParams,
 }: {
-  searchParams?: { deposit?: string | string[]; reason?: string | string[] };
+  searchParams?: { deposit?: string | string[]; withdraw?: string | string[]; reason?: string | string[] };
 }) {
   const profile = await getProfile();
   if (!profile) return null;
@@ -75,7 +75,9 @@ export default async function PortfolioPage({
   const card = getCardDetails(profile.id, profile.created_at);
 
   const rawDeposit = searchParams?.deposit;
-  const depositStatus = recovered ? "success" : Array.isArray(rawDeposit) ? rawDeposit[0] : rawDeposit;
+  const rawWithdraw = searchParams?.withdraw;
+  const withdrawStatus = Array.isArray(rawWithdraw) ? rawWithdraw[0] : rawWithdraw;
+  const depositStatus = recovered ? "success" : (Array.isArray(rawDeposit) ? rawDeposit[0] : rawDeposit) ?? withdrawStatus;
   const rawReason = searchParams?.reason;
   const failureReason = (Array.isArray(rawReason) ? rawReason[0] : rawReason)?.slice(0, 160);
 

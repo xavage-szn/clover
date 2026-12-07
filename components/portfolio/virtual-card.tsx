@@ -106,7 +106,7 @@ export function VirtualCard({
           {/* Front */}
           <div
             aria-hidden={flipped}
-            className="absolute inset-0 overflow-hidden rounded-[1.4rem] bg-gradient-to-br from-emerald-500 via-emerald-800 to-neutral-950 p-5 text-white shadow-[0_28px_60px_rgba(6,60,36,0.38)] [backface-visibility:hidden] sm:p-6"
+            className="absolute inset-0 overflow-hidden rounded-[1.4rem] bg-gradient-to-br from-emerald-500 via-emerald-800 to-neutral-950 p-5 text-white [backface-visibility:hidden] sm:p-6"
           >
             <div aria-hidden className="absolute -right-20 -top-24 size-72 rounded-full bg-emerald-200/25 blur-3xl" />
             <div aria-hidden className="absolute -bottom-28 -left-16 size-72 rounded-full bg-lime-300/15 blur-3xl" />
@@ -152,7 +152,7 @@ export function VirtualCard({
           {/* Back */}
           <div
             aria-hidden={!flipped}
-            className="absolute inset-0 overflow-hidden rounded-[1.4rem] bg-gradient-to-br from-neutral-800 via-neutral-900 to-black text-white shadow-[0_28px_60px_rgba(0,0,0,0.35)] [backface-visibility:hidden] [transform:rotateY(180deg)]"
+            className="absolute inset-0 overflow-hidden rounded-[1.4rem] bg-gradient-to-br from-neutral-800 via-neutral-900 to-black text-white [backface-visibility:hidden] [transform:rotateY(180deg)]"
           >
             <div className="mt-6 h-11 w-full bg-black" />
             <div className="mt-5 flex items-center gap-3 px-5 sm:px-6">

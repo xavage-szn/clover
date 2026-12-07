@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ArrowUpRight, Plus } from "lucide-react";
 import { formatCurrency } from "@/lib/utils";
 
 /** The money split in one compact strip, plus the way to add money. */
@@ -33,12 +33,18 @@ export function BalanceCard({
         ))}
       </ul>
 
-      <div className="mt-3 flex justify-center">
+      <div className="mt-3 flex items-center justify-center gap-8">
         <Link href="/portfolio/deposit" className="group inline-flex items-center gap-2.5 text-sm font-semibold">
           <span className="flex size-9 items-center justify-center rounded-full border border-black/80 transition-all duration-300 group-hover:rotate-90 group-hover:bg-black group-hover:text-white">
             <Plus className="size-4" />
           </span>
           Add money
+        </Link>
+        <Link href="/portfolio/withdraw" className="group inline-flex items-center gap-2.5 text-sm font-semibold">
+          <span className="flex size-9 items-center justify-center rounded-full border border-black/80 transition-all duration-300 group-hover:bg-black group-hover:text-white">
+            <ArrowUpRight className="size-4" />
+          </span>
+          Withdraw
         </Link>
       </div>
     </section>

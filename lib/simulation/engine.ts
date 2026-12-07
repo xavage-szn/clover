@@ -176,6 +176,14 @@ async function finalizeVotes(db: Db) {
   return done > 0 ? `Closed ${done} vote${done === 1 ? "" : "s"}` : null;
 }
 
+/** Withdrawals are marked paid a few seconds after they are requested. */
+async function completeWithdrawals(db: Db): Promise<string | null> {
+  const { data, error } = await db.rpc("complete_due_withdrawals");
+  if (error) throw new Error(`complete_due_withdrawals: ${error.message}`);
+  const count = Number(data ?? 0);
+  return count > 0 ? `${count} withdrawal${count > 1 ? "s were" : " was"} sent` : null;
+}
+
 async function settleMatured(db: Db) {
   const { data } = await db
     .from("listings")
@@ -544,6 +552,7 @@ export async function runTick(options: { minGapSeconds?: number } = {}): Promise
         approvePending(db),
         repayDueLoans(db, farmerIds),
         botGoLive(db),
+        completeWithdrawals(db),
         topUpInvestors(db, bots.investors).then(() => null),
       ])
     );

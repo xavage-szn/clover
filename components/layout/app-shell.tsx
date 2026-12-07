@@ -181,7 +181,7 @@ export function AppShell({
         </div>
       </aside>
 
-      <header className="header-blend sticky top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between px-4 pt-[env(safe-area-inset-top)] lg:hidden">
+      <header className="header-blend fixed inset-x-0 top-0 z-30 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between px-4 pt-[env(safe-area-inset-top)] lg:hidden">
         <Link href="/" aria-label="Clover home" className="flex items-center">
           <CloverLogo height={32} />
         </Link>
@@ -207,8 +207,11 @@ export function AppShell({
         </div>
       </header>
 
+      {/* The headers are fixed, so they stay put on every page. These spacers keep the content below them. */}
+      <div aria-hidden className="h-[calc(4rem+env(safe-area-inset-top))] lg:hidden" />
       <div className="lg:pl-64">
-        <header className="header-blend sticky top-0 z-30 flex h-16 items-center justify-between gap-4 px-4 sm:px-6 max-lg:hidden">
+        <div aria-hidden className="h-16 max-lg:hidden" />
+        <header className="header-blend fixed left-64 right-0 top-0 z-30 flex h-16 items-center justify-between gap-4 px-4 sm:px-6 max-lg:hidden">
           <div className="flex items-center gap-4">
             <Link href="/" className="hidden shrink-0 items-center lg:flex">
               {/* eslint-disable-next-line @next/next/no-img-element */}

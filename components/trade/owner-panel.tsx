@@ -3,7 +3,6 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { BadgeCheck, Loader2, Rocket, Tag } from "lucide-react";
-import { Countdown } from "@/components/simulation/countdown";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
@@ -58,9 +57,8 @@ export function OwnerPanel({
     return (
       <div className="space-y-2">
         <p className="text-sm text-muted-foreground">
-          Your capital deposit is in and the company is waiting in the listing queue. It goes live on the market automatically.
+          Your capital deposit is in and an admin is reviewing the company. It goes live on the market once approved. If it is rejected, the deposit is refunded to your wallet.
         </p>
-        <Countdown to={releaseAt} prefix="Lists in" closedLabel="Listing now" className="text-sm font-semibold" />
       </div>
     );
   }

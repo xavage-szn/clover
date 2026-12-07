@@ -27,7 +27,7 @@ export default async function NewCompanyPage() {
       </Link>
       <h1 className="mt-4 text-2xl font-semibold tracking-tight">Register your company</h1>
       <p className="mt-1 text-sm text-muted-foreground">
-        Pick a ticker and the opening price of one share, deposit the starting capital and split shares with partners if you have any. Your company then waits in the listing queue before it goes live.
+        Pick a ticker and the opening price of one share, deposit the starting capital and split shares with partners if you have any. An admin then reviews the company, and it goes live on the market once approved.
       </p>
       <div className="mt-6">
         <RegisterCompanyForm defaultSector={profile.primary_crop ?? ""} balance={balance} />

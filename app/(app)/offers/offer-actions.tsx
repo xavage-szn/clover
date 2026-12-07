@@ -144,7 +144,7 @@ export function OfferResponsePanel({
   void fundingModel;
 
   return (
-    <Card className="bg-white/90 backdrop-blur-sm">
+    <Card className="">
       <CardHeader>
         <CardTitle className="text-lg">
           {waitingOnOther ? "Waiting for a reply" : isFarmer ? "Respond to this offer" : "Continue the negotiation"}

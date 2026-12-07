@@ -185,7 +185,7 @@ export async function botRegisterCompany(db: Db, farmers: Bot[], investors: Bot[
         p_total_shares: totalShares,
         p_partners: partners,
       });
-      return `${owner.full_name} registered ${name} as ${ticker} with a ${naira(deposit)} capital deposit${partners.length > 0 ? ` and ${partners.length} partner${partners.length > 1 ? "s" : ""}` : ""}. It joined the listing queue`;
+      return `${owner.full_name} registered ${name} as ${ticker} with a ${naira(deposit)} capital deposit${partners.length > 0 ? ` and ${partners.length} partner${partners.length > 1 ? "s" : ""}` : ""}. It is waiting for admin approval`;
     } catch (error) {
       if (!/ticker|taken|already/i.test(String(error))) throw error;
     }
@@ -193,26 +193,35 @@ export async function botRegisterCompany(db: Db, farmers: Bot[], investors: Bot[
   return null;
 }
 
-/** Companies whose queue wait is over get listed. */
+/**
+ * New companies wait for an admin. The simulation only approves its own demo companies, and only
+ * while auto-approval is on (set SIM_AUTO_APPROVE=false to leave every company for the admin).
+ */
 export async function botGoLive(db: Db) {
-  const { data: due } = await db
+  if (process.env.SIM_AUTO_APPROVE === "false") return null;
+  const { data } = await db
     .from("companies")
-    .select("name, ticker")
-    .eq("status", "queued")
-    .lte("queue_release_at", new Date().toISOString())
-    .limit(5);
-  // Companies registered before the queue existed are listed after a short wait.
-  const { data: legacy } = await db
-    .from("companies")
-    .select("id")
-    .eq("status", "registered")
-    .lte("created_at", new Date(Date.now() - 20_000).toISOString())
-    .limit(5);
-  for (const row of (legacy ?? []) as Row[]) await rpc(db, "release_company", { p_company_id: row.id });
-  const released = Number(await rpc(db, "release_due_companies", {}));
-  if (!released) return null;
-  const names = ((due ?? []) as Row[]).map((company) => `${company.name} (${company.ticker})`).join(", ");
-  return `${names || `${released} company`} left the queue and was listed`;
+    .select("id, owner_id, name, ticker, status")
+    .in("status", ["queued", "registered"])
+    .lte("created_at", new Date(Date.now() - 30_000).toISOString())
+    .limit(10);
+  const waiting = (data ?? []) as Row[];
+  if (waiting.length === 0) return null;
+
+  const { data: owners } = await db.from("profiles").select("id, email").in("id", waiting.map((company) => company.owner_id));
+  const botOwners = new Set(((owners ?? []) as Row[]).filter((owner) => /@demo\.clover\.app$/i.test(String(owner.email))).map((owner) => owner.id));
+
+  const approved: string[] = [];
+  for (const company of waiting) {
+    if (!botOwners.has(company.owner_id)) continue;
+    await rpc(db, "release_company", { p_company_id: company.id });
+    await db
+      .from("companies")
+      .update({ reviewed_at: new Date().toISOString(), review_note: "Approved automatically by the simulation" })
+      .eq("id", company.id);
+    approved.push(`${company.name} (${company.ticker})`);
+  }
+  return approved.length > 0 ? `${approved.join(", ")} approved and listed` : null;
 }
 
 /** A listed company pays for the verified checkmark. */

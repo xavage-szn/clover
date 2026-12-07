@@ -1,10 +1,7 @@
 import { requireAdminPage } from "@/lib/admin/guard";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { BarChart3, CircleDollarSign, Coins, Scale, Sprout, Star, UsersRound, Vote } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { StatCard } from "@/components/ui/stat-card";
-import { BarChart } from "@/components/admin/bar-chart";
+import { ChartSwitcher, type ChartSpec } from "@/components/admin/chart-switcher";
 import { averageRating } from "@/lib/admin/risk";
 import { fundingLabel } from "@/lib/listing-meta";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -112,98 +109,70 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
   const typeRaised = new Map<string, number>();
   for (const listing of listings) typeRaised.set(listing.funding_model, (typeRaised.get(listing.funding_model) ?? 0) + Number(listing.amount_raised));
 
+  const metrics = [
+    { label: "Users", value: String(profiles.length), hint: `${bots} bots` },
+    { label: "Invested", value: formatCurrency(totalInvested, { compact: true }), hint: `${investments.length} deals` },
+    { label: "Live pool", value: formatCurrency(livePool, { compact: true }), hint: "running" },
+    { label: "Dividends", value: formatCurrency(dividends, { compact: true }), hint: "paid out" },
+    { label: "Released", value: formatCurrency(released, { compact: true }), hint: approvalRate === null ? "no votes" : `${approvalRate}% approved` },
+    { label: "Rating", value: average === null ? "—" : `${average.toFixed(1)}/5`, hint: `${reviews.length} reviews` },
+    { label: "Disputes", value: String(openDisputes), hint: `${disputes.length} total` },
+    { label: "Projects", value: String(listings.length), hint: `${statusCounts.get("active") ?? 0} raising` },
+  ];
+
+  const charts: ChartSpec[] = [
+    { id: "volume", label: "Volume", caption: `${range.label}: money invested per interval`, points: toPoints(volumeSeries), money: true },
+    { id: "events", label: "Events", caption: `${range.label}: everything recorded per interval`, points: toPoints(eventSeries), barClassName: "bg-sky-600" },
+    { id: "users", label: "New users", caption: `${range.label}: signups per interval`, points: toPoints(signupSeries), barClassName: "bg-amber-500" },
+    {
+      id: "status",
+      label: "Projects",
+      caption: "Where every project is in its life",
+      points: statusOrder.map((status) => ({ label: status.replace("_", " "), value: statusCounts.get(status) ?? 0 })),
+      barClassName: "bg-violet-600",
+    },
+    {
+      id: "type",
+      label: "By type",
+      caption: "Money raised by funding type",
+      points: (["shares", "equity", "fixed_gain"] as const).map((model) => ({ label: fundingLabel(model), value: typeRaised.get(model) ?? 0 })),
+      barClassName: "bg-emerald-600",
+      money: true,
+    },
+  ];
+
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-            <BarChart3 className="size-4" /> Metrics and analytics
-          </h2>
-          <p className="text-sm text-muted-foreground">How the platform is doing right now and over time.</p>
-        </div>
-        <div className="flex gap-1.5">
+    <div className="admin-fit flex flex-col">
+      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">Analytics</h1>
+        <div className="flex gap-4 text-sm">
           {(Object.keys(RANGES) as RangeKey[]).map((option) => (
             <Link
               key={option}
               href={`/admin/analytics?range=${option}`}
               className={cn(
-                "rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors",
-                option === key ? "border-emerald-700 bg-emerald-700 text-white" : "border-black/10 bg-white/80 hover:bg-white"
+                "border-b-2 pb-0.5 font-medium transition-colors",
+                option === key ? "border-emerald-600 text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >
-              {RANGES[option].label}
+              {option}
             </Link>
           ))}
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Users" value={String(profiles.length)} hint={`${bots} bots · ${profiles.filter((p) => p.suspended_at).length} suspended`} icon={UsersRound} />
-        <StatCard label="Total invested" value={formatCurrency(totalInvested, { compact: true })} hint={`${investments.length} investments`} icon={CircleDollarSign} />
-        <StatCard label="Live pool value" value={formatCurrency(livePool, { compact: true })} hint="Across running projects" icon={Sprout} />
-        <StatCard label="Dividends paid" value={formatCurrency(dividends, { compact: true })} hint="To shareholders" icon={Coins} />
-        <StatCard label="Funds released" value={formatCurrency(released, { compact: true })} hint={approvalRate === null ? "No votes closed yet" : `${approvalRate}% of requests approved`} icon={Vote} />
-        <StatCard label="Review score" value={average === null ? "—" : `${average.toFixed(1)} / 5`} hint={`${reviews.length} reviews`} icon={Star} />
-        <StatCard label="Open disputes" value={String(openDisputes)} hint={`${disputes.length} in total`} icon={Scale} />
-        <StatCard label="Projects" value={String(listings.length)} hint={`${statusCounts.get("active") ?? 0} raising · ${statusCounts.get("in_progress") ?? 0} running`} icon={Sprout} />
-      </div>
+      <dl className="mt-4 grid shrink-0 grid-cols-4 border-y border-black/10">
+        {metrics.map((metric, index) => (
+          <div key={metric.label} className={cn("min-w-0 px-1.5 py-2.5 sm:px-3", index % 4 !== 0 && "border-l border-black/10", index >= 4 && "border-t border-black/10")}>
+            <dt className="truncate text-[9px] font-semibold uppercase tracking-[0.12em] text-muted-foreground sm:text-[10px]">{metric.label}</dt>
+            <dd className="mt-0.5 truncate text-sm font-semibold tabular-nums sm:text-lg">{metric.value}</dd>
+            <p className="truncate text-[9px] text-muted-foreground sm:text-[11px]">{metric.hint}</p>
+          </div>
+        ))}
+      </dl>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Investment volume</CardTitle>
-            <CardDescription>{range.label}, total amount invested per interval</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <BarChart data={toPoints(volumeSeries)} format={(value) => formatCurrency(value, { compact: true })} />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Platform events</CardTitle>
-            <CardDescription>{range.label}, everything recorded per interval</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <BarChart data={toPoints(eventSeries)} barClassName="bg-sky-600" />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">New users</CardTitle>
-            <CardDescription>{range.label}, signups per interval</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <BarChart data={toPoints(signupSeries)} barClassName="bg-amber-500" />
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Projects by status</CardTitle>
-            <CardDescription>Where every project is in its life</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <BarChart
-              data={statusOrder.map((status) => ({ label: status.replace("_", " "), value: statusCounts.get(status) ?? 0 }))}
-              barClassName="bg-violet-600"
-            />
-          </CardContent>
-        </Card>
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-base">Money raised by funding type</CardTitle>
-            <CardDescription>Shares, equity and loans compared</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <BarChart
-              data={(["shares", "equity", "fixed_gain"] as const).map((model) => ({
-                label: fundingLabel(model),
-                value: typeRaised.get(model) ?? 0,
-              }))}
-              format={(value) => formatCurrency(value, { compact: true })}
-              barClassName="bg-emerald-600"
-            />
-          </CardContent>
-        </Card>
+      <div className="mt-4 flex min-h-0 flex-1 flex-col">
+        <ChartSwitcher charts={charts} />
       </div>
     </div>
   );

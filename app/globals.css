@@ -443,3 +443,12 @@
 @media (prefers-reduced-motion: reduce) {
   .flip-digit { animation-duration: 0.01s; }
 }
+
+/* Admin pages that must fit one screen with no scrolling: the space under the top bar and above the bottom bar. */
+.admin-fit {
+  height: calc(100dvh - 11.5rem - env(safe-area-inset-top));
+  overflow: hidden;
+}
+@media (min-width: 1024px) {
+  .admin-fit { height: calc(100dvh - 7.5rem); }
+}

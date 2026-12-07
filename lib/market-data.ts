@@ -20,7 +20,7 @@ export async function loadMarket(userId: string | null): Promise<MarketRow[]> {
   const supabase = db();
   // Companies whose queue wait is over are listed the first time anyone looks at the market.
   await supabase.rpc("release_due_companies");
-  const { data } = await supabase.from("companies").select("*").neq("status", "suspended").order("created_at", { ascending: true });
+  const { data } = await supabase.from("companies").select("*").not("status", "in", "(suspended,rejected)").order("created_at", { ascending: true });
   const companies = (data ?? []) as unknown as Company[];
   if (companies.length === 0) return [];
 

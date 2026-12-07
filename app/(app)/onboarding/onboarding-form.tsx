@@ -254,7 +254,7 @@ export function OnboardingForm({
         </div>
 
         {done ? (
-          <Card className="animate-scale-in border-neutral-200 shadow-sm">
+          <Card className="animate-scale-in border-neutral-200">
             <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
               <div className="flex size-12 items-center justify-center rounded-full bg-secondary">
                 <CheckCircle2 className="size-6" />
@@ -263,7 +263,7 @@ export function OnboardingForm({
             </CardContent>
           </Card>
         ) : (
-          <Card className="animate-fade-up border-neutral-200 shadow-sm">
+          <Card className="animate-fade-up border-neutral-200">
             <CardHeader className="space-y-1.5">
               <div className="flex items-center justify-between gap-3">
                 <Badge variant="secondary">Step {step} of 2</Badge>

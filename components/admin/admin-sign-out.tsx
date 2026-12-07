@@ -14,9 +14,9 @@ export function AdminSignOut() {
         router.push("/admin");
         router.refresh();
       }}
-      className="inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white px-3 py-1.5 text-sm font-medium hover:bg-secondary"
+      className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground/75 transition-colors hover:text-foreground"
     >
-      <LogOut className="size-3.5" />
+      <LogOut className="size-4" />
       Sign out
     </button>
   );

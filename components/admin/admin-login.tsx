@@ -39,13 +39,13 @@ export function AdminLogin({ signedInAs }: { signedInAs: string | null }) {
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <CloverLogo height={34} />
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-black px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-white">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-700">
             <ShieldCheck className="size-3.5" />
             Administrator
           </span>
         </div>
 
-        <form onSubmit={submit} className="space-y-4 rounded-2xl border bg-white/90 p-6 shadow-lg backdrop-blur" noValidate>
+        <form onSubmit={submit} className="space-y-5" noValidate>
           <div>
             <h1 className="text-lg font-semibold tracking-tight">Admin sign in</h1>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -54,7 +54,7 @@ export function AdminLogin({ signedInAs }: { signedInAs: string | null }) {
           </div>
 
           {signedInAs ? (
-            <p className="rounded-md bg-secondary/60 px-3 py-2 text-xs text-muted-foreground">
+            <p className="border-l-2 border-amber-500 pl-3 text-xs text-muted-foreground">
               You are signed in on the site as {signedInAs}. That account does not have admin access.
             </p>
           ) : null}
@@ -66,7 +66,7 @@ export function AdminLogin({ signedInAs }: { signedInAs: string | null }) {
               autoComplete="username"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              className="h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-sm outline-none focus:border-black focus:ring-2 focus:ring-black/10"
+              className="h-11 w-full border-0 border-b border-black/25 bg-transparent px-0 text-sm outline-none transition-colors focus:border-emerald-600"
               required
             />
           </label>
@@ -77,7 +77,7 @@ export function AdminLogin({ signedInAs }: { signedInAs: string | null }) {
               autoComplete="current-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="h-11 w-full rounded-lg border border-black/15 bg-white px-3 text-sm outline-none focus:border-black focus:ring-2 focus:ring-black/10"
+              className="h-11 w-full border-0 border-b border-black/25 bg-transparent px-0 text-sm outline-none transition-colors focus:border-emerald-600"
               required
             />
           </label>
@@ -91,7 +91,7 @@ export function AdminLogin({ signedInAs }: { signedInAs: string | null }) {
           <button
             type="submit"
             disabled={busy}
-            className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-black text-sm font-semibold text-white transition-opacity disabled:opacity-60"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-black text-sm font-semibold text-white transition-opacity disabled:opacity-60"
           >
             {busy ? <Loader2 className="size-4 animate-spin" /> : <LockKeyhole className="size-4" />}
             {busy ? "Checking…" : "Sign in"}

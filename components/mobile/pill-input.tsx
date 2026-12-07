@@ -13,8 +13,8 @@ export const PillInput = React.forwardRef<
   <div className="w-full">
     <div
       className={cn(
-        "flex h-[58px] items-center gap-3 rounded-full border border-black/10 bg-white/70 px-5 shadow-[0_4px_18px_rgba(16,80,48,0.05)] transition-colors focus-within:border-emerald-500/60",
-        error && "border-red-400",
+        "flex h-[54px] items-center gap-3 border-b border-black/25 bg-transparent px-0 transition-colors focus-within:border-emerald-600",
+        error && "border-red-500",
         className
       )}
     >
@@ -26,7 +26,7 @@ export const PillInput = React.forwardRef<
       />
       {trailing ? <div className="flex shrink-0 items-center gap-2">{trailing}</div> : null}
     </div>
-    {error ? <p className="mt-1.5 px-4 text-xs font-medium text-red-600">{error}</p> : null}
+    {error ? <p className="mt-1.5 text-xs font-medium text-red-600">{error}</p> : null}
   </div>
 ));
 PillInput.displayName = "PillInput";
@@ -44,7 +44,7 @@ export function PillSelect({
   return (
     <div
       className={cn(
-        "flex h-[58px] items-center gap-3 rounded-full border border-black/10 bg-white/70 px-5 shadow-[0_4px_18px_rgba(16,80,48,0.05)]",
+        "flex h-[54px] items-center gap-3 border-b border-black/25 bg-transparent px-0",
         className
       )}
     >

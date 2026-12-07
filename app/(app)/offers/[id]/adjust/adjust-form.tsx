@@ -89,7 +89,7 @@ export function AdjustTermsForm({
   return (
     <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" noValidate>
       <div className="space-y-5">
-        <section className="rounded-3xl border border-black/5 bg-white/85 p-5 shadow-sm backdrop-blur sm:p-6">
+        <section className="border-t border-black/15 py-6">
           <h2 className="text-base font-semibold">Change the terms</h2>
           <p className="mt-1 text-xs text-muted-foreground">Set what you would agree to. The other party can accept it or reply with their own.</p>
           <div className="mt-5 space-y-5">
@@ -122,12 +122,12 @@ export function AdjustTermsForm({
                 <Input id="adjust-gain" type="number" min={1} max={100} step={0.5} className="h-12 text-lg font-semibold" value={gain} onChange={(event) => { setGain(event.target.value); setError(""); }} />
               </FormField>
             ) : (
-              <p className="rounded-xl bg-emerald-50/70 p-4 text-sm text-muted-foreground">Shares have a fixed price, so only the amount can change.</p>
+              <p className="border-l-2 border-emerald-500 pl-4 text-sm text-muted-foreground">Shares have a fixed price, so only the amount can change.</p>
             )}
           </div>
         </section>
 
-        <section className="rounded-3xl border border-black/5 bg-white/85 p-5 shadow-sm backdrop-blur sm:p-6">
+        <section className="border-t border-black/15 py-6">
           <h2 className="text-base font-semibold">Add a note</h2>
           <p className="mt-1 text-xs text-muted-foreground">Optional. Say why you changed the terms, or leave it blank.</p>
           <Textarea className="mt-4" value={note} onChange={(event) => setNote(event.target.value)} placeholder="I can agree to these terms if…" maxLength={1000} />
@@ -135,7 +135,7 @@ export function AdjustTermsForm({
       </div>
 
       <aside className="lg:sticky lg:top-24 lg:self-start">
-        <div className="space-y-4 rounded-3xl border border-emerald-900/10 bg-white/90 p-5 shadow-[0_18px_50px_rgba(15,60,35,0.12)] backdrop-blur">
+        <div className="space-y-4 border-t border-black/15 pt-5">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">What changes</p>
           <dl className="space-y-3 text-sm">
             <div className="flex items-center justify-between gap-2">

@@ -30,7 +30,7 @@ export default async function InvestorsPage({ params }: { params: { id: string }
           : "Nobody has invested yet."
       }
     >
-      <Card className="bg-white/85 backdrop-blur-sm">
+      <Card className="">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Users className="size-4" />

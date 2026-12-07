@@ -31,7 +31,7 @@ export default async function CompaniesPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">My companies</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Register your company with a capital deposit, wait in the listing queue, then list shares as opportunities. Once listed you can pay to get verified.
+            Register your company with a capital deposit. An admin approves it, then you can list shares as opportunities and pay to get verified.
           </p>
         </div>
         {companies.length < 3 ? (
@@ -60,6 +60,9 @@ export default async function CompaniesPage() {
                     {formatCurrency(company.price)} a share · {Number(company.total_shares).toLocaleString("en-NG")} shares ·{" "}
                     {formatCurrency(Number(company.price) * Number(company.total_shares), { compact: true })} value
                   </p>
+                  {company.status === "rejected" && company.review_note ? (
+                    <p className="mt-1 text-xs text-destructive">Reason: {company.review_note}</p>
+                  ) : null}
                 </div>
                 <div className="flex items-center gap-3">
                   <StatusBadge status={company.status} />

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CircleAlert, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
+import { BankSelect } from "@/components/ui/bank-select";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
@@ -92,7 +93,7 @@ export function WithdrawForm({
       </button>
 
       <FormField label="Bank" htmlFor="withdraw-bank" required>
-        <Input id="withdraw-bank" autoComplete="off" placeholder="Access Bank" value={bank} onChange={(event) => setBank(event.target.value)} />
+        <BankSelect id="withdraw-bank" value={bank} onChange={setBank} />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Account number" htmlFor="withdraw-account" required>

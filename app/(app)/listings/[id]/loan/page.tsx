@@ -71,7 +71,7 @@ export default async function LoanDashboardPage({ params }: { params: { id: stri
       </section>
 
       {loans.length > 0 ? (
-        <Card className="bg-white/85 backdrop-blur-sm">
+        <Card className="">
           <CardHeader>
             <CardTitle className="text-base">Rates compared</CardTitle>
             <CardDescription>Every accepted loan on this project and the interest each lender agreed.</CardDescription>
@@ -102,7 +102,7 @@ export default async function LoanDashboardPage({ params }: { params: { id: stri
           const isLender = user?.id === loan.lender_id;
           const contractId = contractByLoan.get(loan.id);
           return (
-            <Card key={loan.id} className={loan.mine ? "border-emerald-600/30 bg-white/90" : "bg-white/80"}>
+            <Card key={loan.id} className={loan.mine ? "border-emerald-600/30" : ""}>
               <CardContent className="space-y-3 py-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-2 text-sm font-semibold">

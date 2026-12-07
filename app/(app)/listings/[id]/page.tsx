@@ -215,7 +215,7 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
         </Link>
 
         {isCompanyShares ? (
-          <Card className="bg-white/90 backdrop-blur-sm">
+          <Card className="">
             <CardHeader>
               <CardTitle className="text-base">Buy {company?.ticker ?? "company"} shares</CardTitle>
               <CardDescription>
@@ -243,7 +243,7 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
             </CardContent>
           </Card>
         ) : (
-        <Card className="bg-white/90 backdrop-blur-sm">
+        <Card className="">
           <CardHeader>
             <CardTitle className="text-base">
               {listing.status === "active" ? isLoan ? "Want to lend?" : "Ready to invest?" : matured ? "This project has matured" : "Not taking offers"}

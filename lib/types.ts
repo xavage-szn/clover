@@ -492,7 +492,7 @@ export interface Loan {
   created_at: string;
 }
 
-export type CompanyStatus = "registered" | "queued" | "live" | "suspended";
+export type CompanyStatus = "registered" | "queued" | "live" | "suspended" | "rejected";
 
 export interface Company {
   id: string;
@@ -517,6 +517,8 @@ export interface Company {
   deposit: number;
   queued_at: string | null;
   queue_release_at: string | null;
+  reviewed_at?: string | null;
+  review_note?: string | null;
   created_at: string;
 }
 

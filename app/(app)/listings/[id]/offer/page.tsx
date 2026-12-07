@@ -66,7 +66,7 @@ export default async function OfferPage({ params }: { params: { id: string } }) 
         Back to details
       </Link>
 
-      <Card className="mt-5 bg-white/85 backdrop-blur-sm">
+      <Card className="mt-5">
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{listing.category}</Badge>

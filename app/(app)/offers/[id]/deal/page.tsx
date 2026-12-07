@@ -59,7 +59,7 @@ export default async function DealPage({ params }: { params: { id: string } }) {
       </header>
 
       <div className="space-y-5">
-        <Card className="bg-white/85 backdrop-blur-sm">
+        <Card className="">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Terms right now</CardTitle>
             <CardDescription>What you are both negotiating from.</CardDescription>
@@ -108,7 +108,7 @@ export default async function DealPage({ params }: { params: { id: string } }) {
             }}
           />
         ) : (
-          <Card className="bg-white/90 backdrop-blur-sm">
+          <Card className="">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <ShieldCheck className="size-4" />

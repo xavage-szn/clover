@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, Inbox, LayoutGrid, MessageSquare, Send, type LucideIcon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Inbox, LayoutGrid, MessageSquare, Send, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Tabs } from "@/components/ui/tabs";
@@ -36,38 +34,41 @@ function offerTerms(offer: Offer) {
 
 function OfferCard({ offer, sent }: { offer: OfferRow; sent: boolean }) {
   return (
-    <Card className="animate-fade-up bg-white/85 backdrop-blur-sm transition-all hover:-translate-y-0.5 hover:shadow-lg">
-      <CardHeader className="pb-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <Badge variant="secondary">
-            {sent ? `To ${offer.counterpartyRole}` : `From ${offer.counterpartyRole}`}
-          </Badge>
+    <li>
+      <Link
+        href={`/messages/${offer.id}`}
+        className="group grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-2 py-5 transition-colors hover:bg-white/30 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto] sm:items-center sm:gap-x-8"
+      >
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+            {sent ? `To ${offer.counterpartyRole}` : `From ${offer.counterpartyRole}`} · {offer.counterpartyName}
+          </p>
+          <h3 className="mt-1 line-clamp-2 text-base font-semibold leading-snug group-hover:underline">{offer.listingTitle}</h3>
+          <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">
+            {offer.latest_message ? truncate(offer.latest_message, 120) : "No messages yet."}
+          </p>
+        </div>
+        <div className="text-right sm:text-left">
+          <p className="text-lg font-semibold tabular-nums">{formatCurrency(offer.amount)}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground">
+            {offer.equity_offered !== null
+              ? `${offer.equity_offered}% equity`
+              : offer.fixed_gain_rate !== null
+                ? `${offer.fixed_gain_rate}% interest`
+                : "Fixed share price"}
+          </p>
+        </div>
+        <div className="col-span-2 flex items-center justify-between gap-3 sm:col-span-1 sm:flex-col sm:items-end">
           <StatusBadge status={offer.status} />
+          <span className="text-[11px] text-muted-foreground">{formatDateTime(offer.updated_at)}</span>
         </div>
-        <CardTitle className="mt-3 text-lg leading-snug">
-          <Link href={`/messages/${offer.id}`} className="hover:underline">
-            {offer.listingTitle}
-          </Link>
-        </CardTitle>
-        <p className="text-xs text-muted-foreground">{offer.counterpartyName}</p>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        <p className="text-sm font-medium">{offerTerms(offer)}</p>
-        <p className="line-clamp-2 min-h-[2.5rem] text-sm text-muted-foreground">
-          {offer.latest_message ? truncate(offer.latest_message, 120) : "No messages yet."}
-        </p>
-        <div className="flex items-center justify-between gap-2 border-t pt-3 text-xs text-muted-foreground">
-          <span>Updated {formatDateTime(offer.updated_at)}</span>
-          <Link
-            href={`/messages/${offer.id}`}
-            className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
-          >
-            Open conversation <ArrowUpRight className="size-3" />
-          </Link>
-        </div>
-      </CardContent>
-    </Card>
+      </Link>
+    </li>
   );
+}
+
+function OfferList({ children }: { children: React.ReactNode }) {
+  return <ul className="divide-y divide-black/15 border-y border-black/15">{children}</ul>;
 }
 
 export default async function OffersPage() {
@@ -148,9 +149,9 @@ export default async function OffersPage() {
     label: `Sent offers (${sent.length})`,
     content:
       sent.length > 0 ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <OfferList>
           {sent.map((offer) => <OfferCard key={offer.id} offer={offer} sent />)}
-        </div>
+        </OfferList>
       ) : (
         emptyOffers(
           Send,
@@ -165,9 +166,9 @@ export default async function OffersPage() {
     label: `Received offers (${received.length})`,
     content:
       received.length > 0 ? (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <OfferList>
           {received.map((offer) => <OfferCard key={offer.id} offer={offer} sent={false} />)}
-        </div>
+        </OfferList>
       ) : (
         emptyOffers(
           Inbox,
@@ -187,7 +188,7 @@ export default async function OffersPage() {
             label: `All offers (${all.length})`,
             content:
               all.length > 0 ? (
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <OfferList>
                   {all.map((offer) => (
                     <OfferCard
                       key={offer.id}
@@ -195,7 +196,7 @@ export default async function OffersPage() {
                       sent={offer.investor_id === user.id}
                     />
                   ))}
-                </div>
+                </OfferList>
               ) : (
                 emptyOffers(MessageSquare, "No offers yet", "Investors have not sent any offers.")
               ),
@@ -217,7 +218,7 @@ export default async function OffersPage() {
       </div>
 
       {isAdmin ? (
-        <p className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-black/10 bg-white/70 px-3 py-1 text-xs font-medium">
+        <p className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <LayoutGrid className="size-3.5" />
           Admin view — showing all offers
         </p>

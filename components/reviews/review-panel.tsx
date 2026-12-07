@@ -85,7 +85,7 @@ export function ReviewPanel({
   }
 
   return (
-    <Card className="bg-white/85 backdrop-blur-sm">
+    <Card className="">
       <CardHeader>
         <CardTitle className="flex flex-wrap items-center gap-2 text-base">
           <Star className="size-4" />

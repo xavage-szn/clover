@@ -61,7 +61,7 @@ export function RegisterCompanyForm({ defaultSector, balance }: { defaultSector:
         p_partners: cleaned.map((partner) => ({ email: partner.email.trim(), units: Math.floor(Number(partner.units)) })),
       });
       if (error) throw new Error(error.message);
-      toast({ variant: "success", title: `${ticker} registered`, description: "Your capital is deposited and your contract is ready. The company is in the listing queue." });
+      toast({ variant: "success", title: `${ticker} registered`, description: "Your capital is deposited and your contract is ready. An admin will review the company." });
       router.push(`/trade/${ticker}`);
       router.refresh();
     } catch (error) {
@@ -162,7 +162,7 @@ export function RegisterCompanyForm({ defaultSector, balance }: { defaultSector:
         <p className="mt-2 text-2xl font-semibold tabular-nums">{formatCurrency(deposit)}</p>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
           Registering needs a deposit of 100% of the initial share value ({Number(shares).toLocaleString("en-NG")} shares at {formatCurrency(Number(price) || 0)}). It is taken from your wallet
-          ({formatCurrency(balance)} available) and becomes the company&apos;s capital. After you register, the company waits in the listing queue and then goes live.
+          ({formatCurrency(balance)} available) and becomes the company&apos;s capital. After you register, an admin reviews the company. It goes live once approved, and the deposit is refunded if it is rejected.
         </p>
       </section>
       <FormField label="What does the company do?" htmlFor="company-description" hint="Investors read this before buying shares.">

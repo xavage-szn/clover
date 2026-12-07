@@ -1,6 +1,8 @@
 "use client";
 
+import * as React from "react";
 import { DonutChart, type DonutSlice } from "./donut-chart";
+import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/utils";
 
 type Props = {
@@ -44,29 +46,68 @@ export function PortfolioAnalytics({ money, breakdown, offers }: Props) {
     { label: "Rejected", value: offers.rejected, color: "#ef4444" },
   ];
 
+  const views = [
+    {
+      id: "money",
+      label: "Money",
+      chart: (
+        <DonutChart
+          title="Where your money is"
+          caption="Share of your total balance"
+          slices={moneySlices}
+          centerValue={formatCurrency(moneyTotal, { compact: true })}
+          centerLabel="Total"
+        />
+      ),
+    },
+    {
+      id: "breakdown",
+      label: breakdown.title.startsWith("Raised") ? "Raised" : "Invested",
+      chart: (
+        <DonutChart
+          title={breakdown.title}
+          caption={breakdown.caption}
+          slices={breakdownSlices}
+          centerValue={formatCurrency(breakdownTotal, { compact: true })}
+          centerLabel="Total"
+        />
+      ),
+    },
+    {
+      id: "offers",
+      label: "Offers",
+      chart: (
+        <DonutChart
+          title="Offer outcomes"
+          caption="Every offer you are part of"
+          slices={offerSlices}
+          centerValue={String(offerTotal)}
+          centerLabel={offerTotal === 1 ? "Offer" : "Offers"}
+        />
+      ),
+    },
+  ];
+  const [active, setActive] = React.useState(views[0]?.id);
+  const view = views.find((item) => item.id === active) ?? views[0];
+
   return (
-    <div className="grid gap-x-10 gap-y-10 md:grid-cols-2 xl:grid-cols-3">
-      <DonutChart
-        title="Where your money is"
-        caption="Share of your total balance"
-        slices={moneySlices}
-        centerValue={formatCurrency(moneyTotal, { compact: true })}
-        centerLabel="Total"
-      />
-      <DonutChart
-        title={breakdown.title}
-        caption={breakdown.caption}
-        slices={breakdownSlices}
-        centerValue={formatCurrency(breakdownTotal, { compact: true })}
-        centerLabel="Total"
-      />
-      <DonutChart
-        title="Offer outcomes"
-        caption="Every offer you are part of"
-        slices={offerSlices}
-        centerValue={String(offerTotal)}
-        centerLabel={offerTotal === 1 ? "Offer" : "Offers"}
-      />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex shrink-0 gap-6 border-b border-black/10">
+        {views.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setActive(item.id)}
+            className={cn(
+              "-mb-px border-b-2 py-2.5 text-sm font-medium transition-colors",
+              item.id === view?.id ? "border-emerald-600 text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+            )}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+      <div className="min-h-0 flex-1 overflow-hidden pt-5">{view?.chart}</div>
     </div>
   );
 }

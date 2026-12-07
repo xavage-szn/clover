@@ -8,6 +8,7 @@ import { ArrowRight, CircleAlert, Info, Loader2, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FormField } from "@/components/ui/form-field";
+import { BankSelect } from "@/components/ui/bank-select";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
@@ -223,7 +224,7 @@ export function OfferForm({
 
   if (!userId) {
     return (
-      <Card className="bg-white/90 backdrop-blur-sm">
+      <Card className="">
         <CardHeader>
           <CardTitle>Make an offer</CardTitle>
           <CardDescription>Sign in to negotiate terms directly with the farmer.</CardDescription>
@@ -246,7 +247,7 @@ export function OfferForm({
 
   if (userId === farmerId) {
     return (
-      <Card className="bg-white/90 backdrop-blur-sm">
+      <Card className="">
         <CardHeader>
           <CardTitle>This is your opportunity</CardTitle>
           <CardDescription>You cannot make an investment offer on your own listing.</CardDescription>
@@ -262,7 +263,7 @@ export function OfferForm({
 
   if (status === "active" && remaining < 1000) {
     return (
-      <Card className="bg-white/90 backdrop-blur-sm">
+      <Card className="">
         <CardHeader>
           <CardTitle>You have reached the limit</CardTitle>
           <CardDescription>
@@ -281,7 +282,7 @@ export function OfferForm({
 
   if (status !== "active") {
     return (
-      <Card className="bg-white/90 backdrop-blur-sm">
+      <Card className="">
         <CardHeader>
           <CardTitle>Offers are closed</CardTitle>
           <CardDescription>
@@ -353,7 +354,7 @@ export function OfferForm({
           description="These are the terms you propose. You can keep adjusting them while you negotiate."
         >
           {fundingModel === "shares" ? (
-            <p className="rounded-xl bg-emerald-50/70 p-4 text-sm leading-relaxed text-muted-foreground">
+            <p className="border-l-2 border-emerald-500 pl-4 text-sm leading-relaxed text-muted-foreground">
               Shares are priced at {formatCurrency(sharePrice)} each. Shareholders receive dividends whenever the
               project adds profit, and the value of every share moves with the project&apos;s funds.
             </p>
@@ -417,13 +418,11 @@ export function OfferForm({
           >
             <div className="space-y-4">
               <FormField label="Bank" htmlFor="repay-bank" required error={errors.repay_bank}>
-                <Input
+                <BankSelect
                   id="repay-bank"
-                  autoComplete="off"
-                  placeholder="Access Bank"
                   value={bank}
-                  onChange={(event) => {
-                    setBank(event.target.value);
+                  onChange={(value) => {
+                    setBank(value);
                     clearField("repay_bank");
                   }}
                   aria-invalid={Boolean(errors.repay_bank)}
@@ -478,7 +477,7 @@ export function OfferForm({
       </div>
 
       <aside className="lg:sticky lg:top-24 lg:self-start">
-        <div className="space-y-4 rounded-3xl border border-emerald-900/10 bg-white/90 p-5 shadow-[0_18px_50px_rgba(15,60,35,0.12)] backdrop-blur">
+        <div className="space-y-4 border-t border-black/15 pt-5">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-700">Your offer</p>
           <dl className="space-y-3 text-sm">
             <div className="flex items-baseline justify-between gap-3">
@@ -530,7 +529,7 @@ function StepCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-3xl border border-black/5 bg-white/85 p-5 shadow-sm backdrop-blur sm:p-6">
+    <section className="border-t border-black/15 py-6">
       <div className="flex items-start gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">{n}</span>
         <div className="min-w-0">

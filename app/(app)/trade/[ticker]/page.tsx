@@ -94,7 +94,7 @@ export default async function CompanyTradePage({ params }: { params: { ticker: s
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
-          <Card className="bg-white/85 backdrop-blur-sm">
+          <Card className="">
             <CardContent className="pt-6">
               <PriceChart points={prices} />
             </CardContent>
@@ -147,7 +147,7 @@ export default async function CompanyTradePage({ params }: { params: { ticker: s
         </div>
 
         <aside className="space-y-6">
-          <Card className="bg-white/90 backdrop-blur-sm">
+          <Card className="">
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Trade {company.ticker}</CardTitle>
             </CardHeader>
@@ -167,7 +167,7 @@ export default async function CompanyTradePage({ params }: { params: { ticker: s
           </Card>
 
           {held > 0 ? (
-            <Card className="bg-white/90 backdrop-blur-sm">
+            <Card className="">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">Your position</CardTitle>
               </CardHeader>
@@ -187,7 +187,7 @@ export default async function CompanyTradePage({ params }: { params: { ticker: s
           ) : null}
 
           {isOwner ? (
-            <Card className="bg-white/90 backdrop-blur-sm">
+            <Card className="">
               <CardHeader className="pb-3">
                 <CardTitle className="text-base">Your company</CardTitle>
               </CardHeader>

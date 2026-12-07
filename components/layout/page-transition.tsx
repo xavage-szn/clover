@@ -1,12 +1,4 @@
-"use client";
-
-import { usePathname } from "next/navigation";
-
+/** Pages swap instantly, like screens in an app. No enter animation. */
 export function PageTransition({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  return (
-    <div key={pathname} className="animate-page">
-      {children}
-    </div>
-  );
+  return <>{children}</>;
 }

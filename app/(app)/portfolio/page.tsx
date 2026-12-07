@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { BarChart3, BriefcaseBusiness, CheckCircle2, MessageCircle, Scale, Star, Users, XCircle } from "lucide-react";
+import { BriefcaseBusiness } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { BalanceCard } from "@/components/portfolio/balance-card";
 import { VirtualCard } from "@/components/portfolio/virtual-card";
-import { FeatureIcons, type Feature } from "@/components/listings/feature-icons";
+import { ActionMarquee } from "@/components/portfolio/action-marquee";
+import { DepositNotice } from "@/components/portfolio/deposit-notice";
 import { getCardDetails } from "@/lib/card";
 import { settleDeposit } from "@/lib/deposits";
 import { loadPortfolio } from "@/lib/portfolio-data";
@@ -78,39 +79,17 @@ export default async function PortfolioPage({
   const rawReason = searchParams?.reason;
   const failureReason = (Array.isArray(rawReason) ? rawReason[0] : rawReason)?.slice(0, 160);
 
-  const features: Feature[] = [
-    { href: "/messages", label: "Messenger", icon: MessageCircle },
-    { href: "/portfolio/analytics", label: "Analytics", icon: BarChart3 },
-    { href: "/portfolio/investors", label: isFarmer ? "Investors" : "Investments", icon: Users },
-    { href: "/disputes", label: "Disputes", icon: Scale },
-    { href: "/portfolio/reviews", label: "Reviews", icon: Star },
-  ];
-
   return (
     // The page fills the screen exactly, so it never scrolls. The card stays where it is under the navbar.
     <div className="mx-auto flex h-[calc(100dvh-12.5rem-env(safe-area-inset-top))] w-full max-w-xl flex-col overflow-hidden lg:h-[calc(100dvh-8rem)]">
-      {depositStatus === "success" ? (
-        <div role="status" className="mb-3 flex shrink-0 items-start gap-3 border-l-2 border-emerald-500 py-1 pl-4 text-sm text-emerald-800">
-          <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-600" />
-          <p className="font-medium">Deposit successful. Your balance is updated.</p>
-        </div>
-      ) : null}
-      {depositStatus === "failed" ? (
-        <div role="alert" className="mb-3 flex shrink-0 items-start gap-3 border-l-2 border-red-500 py-1 pl-4 text-sm text-red-800">
-          <XCircle className="mt-0.5 size-5 shrink-0 text-red-600" />
-          <p>
-            <span className="font-medium">Deposit could not be confirmed.</span> {failureReason ? `${failureReason} ` : ""}
-            If you paid, it may still be processing and will be checked again.
-          </p>
-        </div>
-      ) : null}
+      <DepositNotice status={depositStatus === "success" || depositStatus === "failed" ? depositStatus : null} reason={failureReason} />
 
       <div className="shrink-0">
         <VirtualCard holder={profile.full_name} last4={card.last4} expiry={card.expiry} balance={available} />
       </div>
 
-      <div className="mt-6 min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <FeatureIcons features={features} />
+      <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ActionMarquee isFarmer={isFarmer} />
         <BalanceCard
           available={available}
           invested={isFarmer ? raisedTotal : activeInvestedTotal}

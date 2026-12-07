@@ -23,6 +23,11 @@ export const metadata: Metadata = {
   },
   description:
     "Clover connects small agro businesses with investors. List opportunities, negotiate offers, and release funds with investor approval.",
+  applicationName: "Clover",
+  manifest: "/manifest.webmanifest",
+  // Saved to the iPhone home screen, it opens full screen like an app.
+  appleWebApp: { capable: true, title: "Clover", statusBarStyle: "default" },
+  formatDetection: { telephone: false },
   icons: {
     icon: "/Favicon.png",
     shortcut: "/Favicon.png",
@@ -33,6 +38,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Pinch-zoom is off so the page behaves like an app screen.
+  maximumScale: 1,
+  userScalable: false,
   // Draw behind the notch and home indicator so the background fills the whole screen
   viewportFit: "cover",
   themeColor: "#eef9f2",

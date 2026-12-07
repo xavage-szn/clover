@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Comfortaa } from "next/font/google";
+import { unstable_noStore as noStore } from "next/cache";
 import "@/app/globals.css";
+import { runtimePublicEnv } from "@/lib/env";
 import { ToastProvider } from "@/components/ui/toast";
 import { ShaderBackground } from "@/components/ui/light-amber-aurora-shader-background";
 import { PageTransition } from "@/components/layout/page-transition";
@@ -37,8 +39,14 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  // Read at request time so the browser gets the host's live public settings, not build-time leftovers.
+  noStore();
+  const publicEnv = JSON.stringify(runtimePublicEnv()).replace(/</g, "\\u003c");
   return (
     <html lang="en" className={comfortaa.variable}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `window.__CLOVER_ENV__=${publicEnv};` }} />
+      </head>
       <body>
         <ShaderBackground className="z-0" />
         <div className="relative z-10">

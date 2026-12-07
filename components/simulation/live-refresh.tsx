@@ -14,7 +14,13 @@ export function LiveRefresh({ pollSeconds = 20 }: { pollSeconds?: number }) {
   const router = useRouter();
 
   React.useEffect(() => {
-    const supabase = createClient();
+    // A missing public setting must never take the whole page down; the slow poll still keeps it fresh.
+    let supabase: ReturnType<typeof createClient> | null = null;
+    try {
+      supabase = createClient();
+    } catch {
+      supabase = null;
+    }
     let pending: number | undefined;
     const refresh = () => {
       if (pending) return;
@@ -24,11 +30,14 @@ export function LiveRefresh({ pollSeconds = 20 }: { pollSeconds?: number }) {
       }, 1500);
     };
 
-    let channel = supabase.channel("clover-live");
-    for (const table of TABLES) {
-      channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, refresh);
+    const channel = supabase?.channel("clover-live") ?? null;
+    if (channel) {
+      let listening = channel;
+      for (const table of TABLES) {
+        listening = listening.on("postgres_changes", { event: "*", schema: "public", table }, refresh);
+      }
+      listening.subscribe();
     }
-    channel.subscribe();
 
     const poll = window.setInterval(() => {
       if (document.visibilityState === "visible") router.refresh();
@@ -37,7 +46,7 @@ export function LiveRefresh({ pollSeconds = 20 }: { pollSeconds?: number }) {
     return () => {
       if (pending) window.clearTimeout(pending);
       window.clearInterval(poll);
-      void supabase.removeChannel(channel);
+      if (supabase && channel) void supabase.removeChannel(channel);
     };
   }, [router, pollSeconds]);
 

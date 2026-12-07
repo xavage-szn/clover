@@ -43,14 +43,19 @@ export function MessengerIcon({ userId, className }: { userId: string; className
 
   // A new message arrives: update straight away.
   React.useEffect(() => {
-    const supabase = createClient() as unknown as Rpc;
-    const channel = supabase
-      .channel(`unread-${userId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "offer_messages" }, () => void load())
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(channel);
-    };
+    // Live updates are a bonus: if they cannot start, the timer above still keeps the badge fresh.
+    try {
+      const supabase = createClient() as unknown as Rpc;
+      const channel = supabase
+        .channel(`unread-${userId}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "offer_messages" }, () => void load())
+        .subscribe();
+      return () => {
+        void supabase.removeChannel(channel);
+      };
+    } catch {
+      return undefined;
+    }
   }, [userId, load]);
 
   return (

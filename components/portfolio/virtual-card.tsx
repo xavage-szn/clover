@@ -33,12 +33,20 @@ export function VirtualCard({
   last4,
   expiry,
   balance,
+  variant = "green",
+  balanceLabel = "Balance",
+  tier,
 }: {
   holder: string;
   last4: string;
   expiry: string;
   balance: number;
+  /** The black platinum card is the company revenue account's. */
+  variant?: "green" | "platinum";
+  balanceLabel?: string;
+  tier?: string;
 }) {
+  const platinum = variant === "platinum";
   const { toast } = useToast();
   const [flipped, setFlipped] = React.useState(false);
   const [revealed, setRevealed] = React.useState(false);
@@ -106,24 +114,35 @@ export function VirtualCard({
           {/* Front */}
           <div
             aria-hidden={flipped}
-            className="absolute inset-0 overflow-hidden rounded-[1.4rem] bg-gradient-to-br from-emerald-500 via-emerald-800 to-neutral-950 p-5 text-white [backface-visibility:hidden] sm:p-6"
+            className={cn(
+              "absolute inset-0 overflow-hidden rounded-[1.4rem] p-5 text-white [backface-visibility:hidden] sm:p-6",
+              platinum
+                ? "bg-gradient-to-br from-neutral-600 via-neutral-900 to-black ring-1 ring-inset ring-white/15"
+                : "bg-gradient-to-br from-emerald-500 via-emerald-800 to-neutral-950"
+            )}
           >
-            <div aria-hidden className="absolute -right-20 -top-24 size-72 rounded-full bg-emerald-200/25 blur-3xl" />
-            <div aria-hidden className="absolute -bottom-28 -left-16 size-72 rounded-full bg-lime-300/15 blur-3xl" />
+            <div aria-hidden className={cn("absolute -right-20 -top-24 size-72 rounded-full blur-3xl", platinum ? "bg-slate-200/20" : "bg-emerald-200/25")} />
+            <div aria-hidden className={cn("absolute -bottom-28 -left-16 size-72 rounded-full blur-3xl", platinum ? "bg-zinc-300/10" : "bg-lime-300/15")} />
             <div
               aria-hidden
-              className="absolute inset-0 bg-[linear-gradient(115deg,transparent_30%,rgba(255,255,255,0.14)_45%,transparent_60%)]"
+              className={cn(
+                "absolute inset-0",
+                platinum
+                  ? "bg-[linear-gradient(115deg,transparent_28%,rgba(255,255,255,0.2)_46%,transparent_62%)]"
+                  : "bg-[linear-gradient(115deg,transparent_30%,rgba(255,255,255,0.14)_45%,transparent_60%)]"
+              )}
             />
 
             <div className="relative flex h-full flex-col justify-between">
               <div className="flex items-start justify-between">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/clover.png" alt="Clover" className="h-6 w-auto brightness-0 invert" />
+                {tier ? <span className="mt-1 text-[9px] font-semibold uppercase tracking-[0.34em] text-white/70">{tier}</span> : null}
               </div>
 
               <div className="space-y-3">
                 <div>
-                  <p className="text-[9px] uppercase tracking-[0.2em] text-white/60">Balance</p>
+                  <p className="text-[9px] uppercase tracking-[0.2em] text-white/60">{balanceLabel}</p>
                   <p className="font-display mt-0.5 text-[1.7rem] font-bold leading-none tabular-nums tracking-tight sm:text-[2rem]">
                     {formatCurrency(balance)}
                   </p>

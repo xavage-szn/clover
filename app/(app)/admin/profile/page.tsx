@@ -44,9 +44,9 @@ export default async function AdminProfilePage() {
       <section className="mt-6 border-y border-black/10 py-6">
         <p className="text-xs text-muted-foreground">Your wallet, where every fee is paid</p>
         <p className="font-display mt-1 text-4xl font-semibold tabular-nums">{formatCurrency(overview.treasuryBalance)}</p>
-        <Link href="/admin/send-funds" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:underline">
+        <Link href="/admin/wallet" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700 hover:underline">
           <Send className="size-4" />
-          Send funds to someone
+          Open the wallet
         </Link>
       </section>
 

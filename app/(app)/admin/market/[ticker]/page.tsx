@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { AutoRefresh } from "@/components/trade/auto-refresh";
 import { PriceChart } from "@/components/trade/price-chart";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { requireAdminPage } from "@/lib/admin/guard";
@@ -55,6 +56,7 @@ export default async function AdminCompanyPage({ params }: { params: { ticker: s
 
   return (
     <div className="admin-fit mx-auto flex w-full max-w-4xl flex-col">
+      <AutoRefresh seconds={4} />
       <Link href="/admin/market" className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" />
         Companies

@@ -1,4 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { loadPlatformOverview } from "@/lib/admin/revenue";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,7 +23,11 @@ export default async function SendFundsPage() {
 
   return (
     <div className="mx-auto w-full max-w-xl pb-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Send funds</h1>
+      <Link href="/admin/wallet" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground">
+        <ArrowLeft className="size-4" />
+        Wallet
+      </Link>
+      <h1 className="mt-4 text-2xl font-semibold tracking-tight">Send funds</h1>
       <p className="mt-1 text-sm text-muted-foreground">
         Paid from your wallet, which holds the platform's fees. Available now: <span className="font-semibold text-foreground">{formatCurrency(overview.treasuryBalance)}</span>
       </p>

@@ -9,7 +9,7 @@ import {
   LayoutDashboard,
   PieChart,
   Scale,
-  Send,
+  Wallet,
   Sprout,
   Star,
   TrendingUp,
@@ -26,7 +26,7 @@ export type AdminSection = { href: string; label: string; icon: LucideIcon };
 export const ADMIN_SECTIONS: AdminSection[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/profile", label: "My profile and revenue", icon: Coins },
-  { href: "/admin/send-funds", label: "Send funds", icon: Send },
+  { href: "/admin/wallet", label: "Wallet", icon: Wallet },
   { href: "/admin/market", label: "Companies", icon: LandPlot },
   { href: "/admin/shares", label: "Shares we hold", icon: PieChart },
   { href: "/admin/companies", label: "Company approvals", icon: Building2 },

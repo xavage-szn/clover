@@ -16,9 +16,11 @@ type Rpc = { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error
 export function WithdrawForm({
   available,
   defaults,
+  successHref = "/portfolio?withdraw=success",
 }: {
   available: number;
   defaults: { bank: string; account: string; name: string };
+  successHref?: string;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -48,7 +50,7 @@ export function WithdrawForm({
         p_account_name: name.trim(),
       });
       if (rpcError) throw new Error(rpcError.message);
-      router.push("/portfolio?withdraw=success");
+      router.push(successHref);
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Please try again.";

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { AutoRefresh } from "@/components/trade/auto-refresh";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -41,6 +42,7 @@ export default async function AdminCompaniesMarketPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl pb-6">
+      <AutoRefresh seconds={5} />
       <h1 className="text-2xl font-semibold tracking-tight">Companies</h1>
 
       <dl className="mt-5 grid grid-cols-3 border-y border-black/10">

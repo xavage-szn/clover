@@ -1,9 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { AutoRefresh } from "@/components/trade/auto-refresh";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCurrency } from "@/lib/utils";
+import { SellPanel } from "./sell-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +33,7 @@ export default async function AdminSharesPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl pb-6">
+      <AutoRefresh seconds={5} />
       <h1 className="text-2xl font-semibold tracking-tight">Shares we hold</h1>
       <p className="mt-1 text-sm text-muted-foreground">Clover keeps a slice of every company offering as its fee.</p>
 
@@ -52,6 +55,10 @@ export default async function AdminSharesPage() {
       {holdings.length === 0 ? (
         <p className="mt-6 text-sm text-muted-foreground">No shares yet. They arrive when a company lists shares for sale.</p>
       ) : (
+        <>
+        <div className="mt-4">
+          <SellPanel held={holdings.length} price={0} />
+        </div>
         <ul className="divide-y divide-black/10 border-b border-black/10">
           {holdings.map((row) => {
             const company = row.companies!;
@@ -76,6 +83,7 @@ export default async function AdminSharesPage() {
             );
           })}
         </ul>
+        </>
       )}
     </div>
   );

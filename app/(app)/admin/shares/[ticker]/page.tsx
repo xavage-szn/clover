@@ -3,10 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PriceChart } from "@/components/trade/price-chart";
+import { AutoRefresh } from "@/components/trade/auto-refresh";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { loadCompanyByTicker, loadPrices, loadRecentTrades } from "@/lib/market-data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
+import { SellPanel } from "../sell-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +42,7 @@ export default async function AdminShareDetailPage({ params }: { params: { ticke
 
   return (
     <div className="mx-auto w-full max-w-3xl pb-6">
+      <AutoRefresh seconds={4} />
       <Link href="/admin/shares" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" />
         Shares we hold
@@ -71,6 +74,13 @@ export default async function AdminShareDetailPage({ params }: { params: { ticke
       <div className="mt-6">
         <PriceChart points={prices} />
       </div>
+
+      {units >= 1 && String(company.status) === "live" ? (
+        <section className="mt-8">
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Turn these shares into cash</h2>
+          <SellPanel ticker={company.ticker} held={Math.floor(units)} price={price} />
+        </section>
+      ) : null}
 
       <h2 className="mt-8 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">How we got these shares</h2>
       {received.length === 0 ? (

@@ -282,6 +282,15 @@ export async function botBuyOffering(db: Db, investors: Bot[]) {
   return `${investor.full_name} bought ${units.toLocaleString("en-NG")} ${(company as Row | null)?.ticker ?? ""} shares for ${naira(Number(result?.amount ?? 0))}`;
 }
 
+/**
+ * Each company has its own slow mood that swings between good and bad stretches. It makes prices rise for a
+ * while, then slip, instead of climbing all the time. Returns a value between -1 and 1.
+ */
+function companyDrift(id: string) {
+  const period = (6 + hashFraction(id) * 8) * 60_000; // each company swings on its own 6 to 14 minute cycle
+  return Math.sin(Date.now() / period + hashFraction(`${id}phase`) * Math.PI * 2);
+}
+
 /** Bots buy and sell on the market, so prices move and charts have something to show. */
 export async function botTradeShares(db: Db, investors: Bot[]) {
   const { data } = await db.from("companies").select("id, ticker, total_shares, market_units, liquidity, price, initial_price").eq("status", "live");
@@ -289,7 +298,8 @@ export async function botTradeShares(db: Db, investors: Bot[]) {
   if (companies.length === 0) return null;
   const company = pick(companies);
   const investor = pick(investors);
-  const mood = 0.42 + hashFraction(company.id) * 0.3; // each company has its own pull: some trend up, some down
+  // Buyers dominate in a good stretch and sellers in a bad one, so the price follows the company's mood both ways.
+  const mood = Math.min(0.85, Math.max(0.15, 0.5 + companyDrift(company.id) * 0.3 + (hashFraction(company.id) - 0.5) * 0.1));
 
   const { data: holding } = await db.from("company_holdings").select("units").eq("company_id", company.id).eq("user_id", investor.id).maybeSingle();
   const owned = Number((holding as Row | null)?.units ?? 0);
@@ -324,7 +334,9 @@ export async function botCompanyProfit(db: Db) {
   const temperament = 0.25 + hashFraction(company.id) * 1.2;
   const marketCap = Number(company.price) * Number(company.total_shares);
   // Mostly good periods, sometimes a weak one.
-  const pct = Math.random() < 0.18 ? -between(0.002, 0.012) : between(0.003, 0.03) * temperament;
+  const drift = companyDrift(company.id);
+  const lossChance = Math.min(0.6, 0.18 + Math.max(0, -drift) * 0.35);
+  const pct = Math.random() < lossChance ? -between(0.004, 0.02) * (1 + Math.max(0, -drift)) : between(0.003, 0.03) * temperament * (1 + drift * 0.4);
   const profit = Math.round(marketCap * pct);
   if (profit === 0) return null;
   const paid = (await rpc(db, "apply_company_profit", { p_company_id: company.id, p_profit: profit })) as number;

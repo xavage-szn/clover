@@ -60,6 +60,21 @@ export function MobileSignIn() {
         return;
       }
 
+      // The admin console is its own place with its own sign-in. Administrators cannot use the site.
+      const { data: signedIn } = await supabase.auth.getUser();
+      const { data: profile } = signedIn.user
+        ? await supabase.from("profiles").select("role").eq("id", signedIn.user.id).maybeSingle()
+        : { data: null };
+      if ((profile as { role?: string } | null)?.role === "admin") {
+        await supabase.auth.signOut();
+        toast({
+          title: "Sign in failed",
+          description: "Administrator accounts sign in at /admin, not here.",
+          variant: "error",
+        });
+        return;
+      }
+
       toast({ title: "Welcome back", description: "You're signed in to Clover.", variant: "success" });
       navigate();
       router.push(safeNextPath(window.location.search));

@@ -75,8 +75,8 @@ export function FeatureGrid() {
               )}
               style={{ transitionDelay: `${delay + 200}ms`, transitionTimingFunction: EASE }}
             >
-              <span className="flex size-10 items-center justify-center rounded-full border border-black/15 text-emerald-800 transition-all duration-500 group-hover:-translate-y-1 group-hover:border-emerald-600 group-hover:bg-emerald-500/10">
-                <Icon className="size-[18px]" />
+              <span className="flex size-10 items-center text-emerald-800 transition-all duration-500 group-hover:-translate-y-1 group-hover:text-emerald-600">
+                <Icon className="size-7" strokeWidth={1.7} />
               </span>
               <h3 className="mt-5 font-semibold">{feature.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{feature.text}</p>

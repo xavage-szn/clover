@@ -120,12 +120,22 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
         <MetricStrip metrics={metrics} />
 
         {clock && clock.to ? (
-          <Card className="bg-white/85 backdrop-blur-sm">
-            <CardContent className="space-y-4 py-6">
-              <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{clock.label}</p>
-              <FlipClock to={clock.to} mode={clock.mode} dark={matured} />
-            </CardContent>
-          </Card>
+          <section className="space-y-4 py-2">
+            <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{clock.label}</p>
+            <FlipClock
+              mode="seconds"
+              seconds={Math.max(
+                0,
+                Math.floor(
+                  (clock.mode === "down" ? new Date(clock.to).getTime() - Date.now() : Date.now() - new Date(clock.to).getTime()) / 1000
+                )
+              )}
+              countUp={clock.mode === "up"}
+              accentColor="#002b0e"
+              theme="dark"
+              size={2}
+            />
+          </section>
         ) : null}
 
         <FeatureIcons features={features} />

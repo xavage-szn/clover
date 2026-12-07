@@ -1,5 +1,4 @@
 import { requireAdminPage } from "@/lib/admin/guard";
-import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ShieldAlert, Star, Trash2 } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,9 +54,9 @@ export default async function AdminReviewsPage() {
           {risky.slice(0, 100).map((project) => (
             <TableRow key={project.listing.id}>
               <TableCell className="max-w-64">
-                <Link href={`/listings/${project.listing.id}`} className="block truncate font-medium hover:underline">
+                <span className="block truncate font-medium">
                   {project.listing.title}
-                </Link>
+                </span>
                 <p className="text-xs capitalize text-muted-foreground">{project.listing.status.replace("_", " ")}</p>
               </TableCell>
               <TableCell>{nameById.get(project.listing.farmer_id) ?? "—"}</TableCell>
@@ -142,9 +141,9 @@ export default async function AdminReviewsPage() {
                   {review.phase === "after" ? "After maturity" : "While invested"}
                 </span>
               </div>
-              <Link href={`/listings/${review.listing_id}`} className="mt-1 block truncate text-sm text-muted-foreground hover:underline">
+              <span className="mt-1 block truncate text-sm text-muted-foreground">
                 {titleById.get(review.listing_id) ?? "Project"} · {formatDateTime(review.created_at)}
-              </Link>
+              </span>
               {review.comment ? <p className="mt-1.5 text-sm">{review.comment}</p> : null}
             </div>
             <ConfirmAction

@@ -26,13 +26,13 @@ export function FeatureIcons({ features }: { features: Feature[] }) {
           >
             <span
               className={cn(
-                "relative flex size-14 items-center justify-center rounded-2xl border border-black/5 shadow-sm transition-colors",
-                feature.highlight ? "bg-emerald-600 text-white" : "bg-emerald-50 text-emerald-700 group-hover:bg-emerald-100"
+                "relative flex size-12 items-center justify-center transition-transform group-hover:-translate-y-0.5",
+                feature.highlight ? "text-emerald-600" : "text-emerald-800 group-hover:text-emerald-600"
               )}
             >
-              <Icon className="size-6" strokeWidth={1.9} />
+              <Icon className="size-8" strokeWidth={1.7} />
               {hasBadge ? (
-                <span className="absolute -right-1.5 -top-1.5 flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold leading-none tabular-nums text-white ring-2 ring-white">
+                <span className="absolute -right-2 -top-0.5 flex h-[20px] min-w-[20px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-bold leading-none tabular-nums text-white">
                   {feature.badge}
                 </span>
               ) : null}

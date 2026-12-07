@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
 import { AdminSignOut } from "@/components/admin/admin-sign-out";
 import { CloverLogo } from "@/components/mobile/clover-logo";
 import type { Profile } from "@/lib/types";
@@ -16,9 +15,6 @@ export function AdminFrame({ profile, children }: { profile: Profile; children: 
           </Link>
           <div className="flex items-center gap-3 text-sm">
             <span className="hidden max-w-48 truncate text-muted-foreground sm:block">{profile.full_name}</span>
-            <Link href="/" className="hidden items-center gap-1 text-muted-foreground hover:text-foreground sm:inline-flex">
-              Site <ExternalLink className="size-3" />
-            </Link>
             <AdminSignOut />
           </div>
         </div>

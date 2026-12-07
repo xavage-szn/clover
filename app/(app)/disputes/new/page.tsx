@@ -8,7 +8,7 @@ import type { Profile } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewDisputePage() {
+export default async function NewDisputePage({ searchParams }: { searchParams?: { listing?: string } }) {
   const profile = (await getProfile()) as Profile | null;
   if (!profile) redirect("/signin");
 
@@ -41,6 +41,13 @@ export default async function NewDisputePage() {
     }
   }
 
+  // Coming from an opportunity's Dispute button: that opportunity is preselected.
+  const wanted = typeof searchParams?.listing === "string" ? searchParams.listing : "";
+  if (wanted && !options.some((option) => option.id === wanted)) {
+    const { data: listing } = await supabase.from("listings").select("id,title").eq("id", wanted).maybeSingle();
+    if (listing) options.push({ id: listing.id, label: listing.title });
+  }
+
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <Link
@@ -58,7 +65,7 @@ export default async function NewDisputePage() {
         </p>
       </header>
 
-      <DisputeForm listings={options} />
+      <DisputeForm listings={options} initialListingId={options.some((option) => option.id === wanted) ? wanted : ""} />
     </div>
   );
 }

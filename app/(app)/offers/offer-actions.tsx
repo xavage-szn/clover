@@ -1,20 +1,18 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { requestBotReply } from "@/components/offers/bot-watcher";
 import { Check, CircleAlert, Loader2, SlidersHorizontal, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Dialog } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
 import type { FundingModel, OfferStatus } from "@/lib/types";
-import { cn, formatCurrency } from "@/lib/utils";
+
 import { offerResponseSchema } from "@/lib/validations";
 
 type OfferRpc = {
@@ -24,7 +22,7 @@ type OfferRpc = {
   ) => Promise<{ data: any; error: { message: string } | null }>;
 };
 
-type Action = "accept" | "reject" | "counter";
+type Action = "accept" | "reject";
 
 export type OfferTerms = {
   amount: number;
@@ -80,16 +78,6 @@ export function OfferResponsePanel({
   const { toast } = useToast();
 
   const [message, setMessage] = React.useState("");
-  const [dialogOpen, setDialogOpen] = React.useState(false);
-  const [amount, setAmount] = React.useState(String(currentTerms.amount));
-  const [equity, setEquity] = React.useState(
-    currentTerms.equityOffered === null ? "" : String(currentTerms.equityOffered)
-  );
-  const [gain, setGain] = React.useState(
-    currentTerms.fixedGainRate === null ? "" : String(currentTerms.fixedGainRate)
-  );
-  const duration = String(currentTerms.durationMonths);
-  const [counterMessage, setCounterMessage] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState<Action | null>(null);
 
@@ -102,22 +90,13 @@ export function OfferResponsePanel({
   ) {
     setError(null);
 
-    const isCounter = action === "counter";
     const parsed = offerResponseSchema.safeParse({
       offer_id: offerId,
       action,
-      amount: isCounter ? values.amount : currentTerms.amount,
-      equity_offered: isCounter
-        ? fundingModel === "equity" && values.equity.trim() !== ""
-          ? values.equity
-          : null
-        : currentTerms.equityOffered,
-      fixed_gain_rate: isCounter
-        ? fundingModel === "fixed_gain" && values.gain.trim() !== ""
-          ? values.gain
-          : null
-        : currentTerms.fixedGainRate,
-      duration_months: isCounter ? values.duration : currentTerms.durationMonths,
+      amount: currentTerms.amount,
+      equity_offered: currentTerms.equityOffered,
+      fixed_gain_rate: currentTerms.fixedGainRate,
+      duration_months: currentTerms.durationMonths,
       message: values.message.trim() || null,
     });
 
@@ -125,11 +104,6 @@ export function OfferResponsePanel({
       setError(parsed.error.issues[0]?.message ?? "Check the details you entered.");
       return;
     }
-    if (isCounter && (parsed.data.message ?? "").trim().length < 2) {
-      setError("Add a short message explaining your updated terms.");
-      return;
-    }
-
     setBusy(action);
     try {
       const supabase = createClient();
@@ -147,19 +121,14 @@ export function OfferResponsePanel({
 
       toast({
         variant: "success",
-        title: action === "accept" ? "Offer accepted" : action === "reject" ? "Offer rejected" : "Terms updated",
+        title: action === "accept" ? "Offer accepted" : "Offer rejected",
         description:
           action === "accept"
-            ? "The investment is recorded and funds stay in the farmer's escrow."
-            : action === "reject"
-              ? "The reserved funds were returned to the investor's wallet."
-              : "Your updated terms were sent to the other party.",
+            ? "The deal is recorded and your contract is ready."
+            : "The reserved funds were returned to the investor's wallet.",
       });
-      setDialogOpen(false);
       setMessage("");
-      setCounterMessage("");
-      // A bot farmer answers an investor's updated terms automatically.
-      if (action === "counter" && !isFarmer) requestBotReply(offerId);
+      router.push(`/messages/${offerId}`);
       router.refresh();
     } catch (err) {
       const description = err instanceof Error ? err.message : "Please try again.";
@@ -172,6 +141,7 @@ export function OfferResponsePanel({
 
   // You can accept what the other side proposed, never your own latest proposal.
   const showAccept = !waitingOnOther;
+  void fundingModel;
 
   return (
     <Card className="bg-white/90 backdrop-blur-sm">
@@ -193,7 +163,7 @@ export function OfferResponsePanel({
         <FormField
           label="Message"
           htmlFor="offer-response-message"
-          hint="Optional for acceptance or rejection. Add a note to explain an adjustment."
+          hint="Optional. Add a note for the other party."
         >
           <Textarea
             id="offer-response-message"
@@ -232,22 +202,11 @@ export function OfferResponsePanel({
             </Button>
           ) : null}
 
-          <Button
-            type="button"
-            variant="outline"
-            className="bg-white"
-            onClick={() => {
-              setError(null);
-              setAmount(String(currentTerms.amount));
-              setEquity(currentTerms.equityOffered === null ? "" : String(currentTerms.equityOffered));
-              setGain(currentTerms.fixedGainRate === null ? "" : String(currentTerms.fixedGainRate));
-              setCounterMessage(message);
-              setDialogOpen(true);
-            }}
-            disabled={busy !== null}
-          >
-            <SlidersHorizontal />
-            Adjust terms
+          <Button asChild variant="outline" className="bg-white" disabled={busy !== null}>
+            <Link href={`/offers/${offerId}/adjust`}>
+              <SlidersHorizontal />
+              Adjust terms
+            </Link>
           </Button>
 
           {isFarmer ? (
@@ -277,103 +236,6 @@ export function OfferResponsePanel({
           </p>
         ) : null}
 
-        <Dialog
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-          title="Adjust these terms"
-          description="Send a counter-offer with the amount and return you want."
-        >
-          <form
-            className="space-y-4"
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-              void submitAction("counter", { amount, equity, gain, duration, message: counterMessage });
-            }}
-          >
-            <FormField label="Offer amount" htmlFor="counter-amount" required>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">₦</span>
-                <Input
-                  id="counter-amount"
-                  type="number"
-                  min={1000}
-                  step={1000}
-                  inputMode="numeric"
-                  className="pl-7"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                />
-              </div>
-            </FormField>
-
-            {fundingModel === "shares" ? (
-              <p className="rounded-md border border-black/10 bg-secondary/40 p-3 text-xs leading-relaxed text-muted-foreground">
-                Shares have a fixed price, so only the amount can change.
-              </p>
-            ) : fundingModel === "equity" ? (
-              <FormField label="Equity offered (%)" htmlFor="counter-equity" required>
-                <Input
-                  id="counter-equity"
-                  type="number"
-                  min={1}
-                  max={80}
-                  step={0.5}
-                  value={equity}
-                  onChange={(event) => setEquity(event.target.value)}
-                />
-              </FormField>
-            ) : (
-              <FormField label="Loan gain (%)" htmlFor="counter-gain" required>
-                <Input
-                  id="counter-gain"
-                  type="number"
-                  min={1}
-                  max={100}
-                  step={0.5}
-                  value={gain}
-                  onChange={(event) => setGain(event.target.value)}
-                />
-              </FormField>
-            )}
-
-            <FormField
-              label="Message"
-              htmlFor="counter-message"
-              required
-              hint="Tell the other party why you changed the terms."
-            >
-              <Textarea
-                id="counter-message"
-                value={counterMessage}
-                onChange={(event) => setCounterMessage(event.target.value)}
-                placeholder="I can agree to these terms if…"
-                maxLength={1000}
-              />
-            </FormField>
-
-            <p className="text-xs text-muted-foreground">
-              Current agreed reference: {formatCurrency(currentTerms.amount)} ·{" "}
-              {currentTerms.equityOffered !== null
-                ? `${currentTerms.equityOffered}% equity`
-                : currentTerms.fixedGainRate !== null
-                  ? `${currentTerms.fixedGainRate}% loan gain`
-                  : "fixed share price"}
-            </p>
-
-            {error ? <p className="text-sm font-medium text-destructive" role="alert">{error}</p> : null}
-
-            <div className={cn("flex justify-end gap-2")}>
-              <Button type="button" variant="outline" onClick={() => setDialogOpen(false)} disabled={busy !== null}>
-                Cancel
-              </Button>
-              <Button type="submit" disabled={busy !== null}>
-                {busy === "counter" ? <Loader2 className="animate-spin" /> : null}
-                {busy === "counter" ? "Sending…" : "Send counter-offer"}
-              </Button>
-            </div>
-          </form>
-        </Dialog>
       </CardContent>
     </Card>
   );

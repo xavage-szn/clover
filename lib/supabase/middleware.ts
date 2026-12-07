@@ -78,6 +78,10 @@ export async function updateSession(request: NextRequest) {
     "/disputes",
     "/messages",
     "/onboarding",
+    "/loans",
+    "/contracts",
+    "/trade",
+    "/companies",
   ];
 
   // Viewing a single opportunity (/listings/<id>) requires an account.

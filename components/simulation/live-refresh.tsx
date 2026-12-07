@@ -4,7 +4,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
-const TABLES = ["listings", "disbursement_requests", "disbursement_votes", "pool_events", "investments", "offers", "offer_messages"] as const;
+const TABLES = ["listings", "disbursement_requests", "disbursement_votes", "pool_events", "investments", "offers", "offer_messages", "loans"] as const;
 
 /**
  * Refreshes the page's server data when the market changes, even if another tab or the

@@ -27,7 +27,7 @@ function DotsGlyph({ className }: { className?: string }) {
   );
 }
 
-const MORE_PATHS = ["/more", "/notifications", "/profile", "/offers", "/messages", "/wishlist", "/disbursements", "/disputes", "/help", "/investments", "/my-listings"];
+const MORE_PATHS = ["/more", "/notifications", "/profile", "/offers", "/messages", "/wishlist", "/disbursements", "/disputes", "/help", "/investments", "/my-listings", "/loans", "/trade", "/companies", "/contracts"];
 
 export function BottomNavigation() {
   const pathname = usePathname();

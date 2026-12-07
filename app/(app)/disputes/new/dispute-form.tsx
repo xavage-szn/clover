@@ -14,12 +14,18 @@ import { useToast } from "@/components/ui/toast";
 import { createClient } from "@/lib/supabase/client";
 import { disputeSchema } from "@/lib/validations";
 
-export function DisputeForm({ listings }: { listings: { id: string; label: string }[] }) {
+export function DisputeForm({
+  listings,
+  initialListingId = "",
+}: {
+  listings: { id: string; label: string }[];
+  initialListingId?: string;
+}) {
   const router = useRouter();
   const { toast } = useToast();
   const [subject, setSubject] = React.useState("");
   const [description, setDescription] = React.useState("");
-  const [listingId, setListingId] = React.useState("");
+  const [listingId, setListingId] = React.useState(initialListingId);
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [generalError, setGeneralError] = React.useState("");
   const [busy, setBusy] = React.useState(false);

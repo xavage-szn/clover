@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Heart, MapPin } from "lucide-react";
 import { InvestmentProgressBar } from "@/components/mobile/investment-progress-bar";
 import { Countdown } from "@/components/simulation/countdown";
+import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { formatCurrency } from "@/lib/utils";
 
 export type MobileOpportunity = {
@@ -22,6 +23,8 @@ export type MobileOpportunity = {
   /** Live opportunities open their real page instead of the illustrative demo page. */
   href?: string;
   badge?: string;
+  /** Offered by a verified company. */
+  verified?: boolean;
   /** When the funding window closes. Shown as a live countdown on open raises. */
   windowEnds?: string | null;
 };
@@ -50,6 +53,7 @@ export function InvestmentCard({
           <div className="flex items-start justify-between gap-2">
             <h3 className="truncate text-[15px] font-bold leading-snug text-foreground">
               {opportunity.name}
+              {opportunity.verified ? <VerifiedBadge className="ml-1" /> : null}
             </h3>
             <button
               type="button"

@@ -1,3 +1,4 @@
+import { StageBadge } from "@/components/listings/stage-badge";
 import { requireAdminPage } from "@/lib/admin/guard";
 import { Sprout } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -90,7 +91,7 @@ function ListingsTable({
                 "—"
               )}
             </TableCell>
-            <TableCell><StatusBadge status={listing.status} /></TableCell>
+            <TableCell><StageBadge listing={listing} /></TableCell>
             <TableCell>{formatDate(listing.created_at)}</TableCell>
             <TableCell>
               <div className="flex justify-end gap-2">

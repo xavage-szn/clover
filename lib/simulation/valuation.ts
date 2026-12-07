@@ -81,3 +81,13 @@ export function runtimeProgress(listing: Pick<Listing, "funded_at" | "matures_at
   const end = new Date(listing.matures_at).getTime();
   return end > start ? Math.min(1, Math.max(0, (now - start) / (end - start))) : 1;
 }
+
+/** What an investor is owed when settlement closes: the agreed return, or their share of the pool. */
+export function settlementOwed(
+  listing: PoolListing,
+  investment: Pick<Investment, "amount" | "units" | "stake_pct">
+) {
+  if (listing.funding_model === "fixed_gain") return Number(investment.amount) * (1 + Number(listing.fixed_gain_rate ?? 0) / 100);
+  if (listing.funding_model === "equity") return equityTarget(listing, investment);
+  return Number(investment.units) * navPerUnit(listing);
+}

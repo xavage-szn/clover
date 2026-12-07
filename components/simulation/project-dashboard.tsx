@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Coins, Gavel, Hourglass, PiggyBank, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowRight, Coins, Gavel, Hourglass, PiggyBank, Scale, TrendingDown, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,10 +7,12 @@ import { Progress } from "@/components/ui/progress";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { Countdown } from "@/components/simulation/countdown";
 import { ProfitForm } from "@/components/simulation/profit-form";
+import { ReconcileForm } from "@/components/simulation/reconcile-form";
 import { ValueChart } from "@/components/simulation/value-chart";
 import type { DisbursementRequest, Investment, Listing, PoolEvent } from "@/lib/types";
 import { fundingLabel } from "@/lib/listing-meta";
-import { holdingValue, navPerUnit, poolHealth, profitLoss, runtimeProgress, signed, stakeOf } from "@/lib/simulation/valuation";
+import { projectStage } from "@/lib/lifecycle";
+import { holdingValue, navPerUnit, poolHealth, profitLoss, runtimeProgress, settlementOwed, signed, stakeOf } from "@/lib/simulation/valuation";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 
 export type RequestWithTally = DisbursementRequest & { approve: number; reject: number };
@@ -22,6 +24,8 @@ const EVENT_LABEL: Record<PoolEvent["kind"], string> = {
   disbursement: "Funds released",
   settlement: "Settled",
   refund: "Refunded",
+  loss: "Value fell",
+  reconcile: "Business injected funds",
 };
 
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "up" | "down" }) {
@@ -53,6 +57,7 @@ export function ProjectDashboard({
   requests,
   eligibleVoters,
   isFarmer,
+  queue,
 }: {
   listing: Listing;
   events: PoolEvent[];
@@ -60,8 +65,15 @@ export function ProjectDashboard({
   requests: RequestWithTally[];
   eligibleVoters: number;
   isFarmer: boolean;
+  /** Your place in the first come first served settlement line, when you are invested. */
+  queue?: { position: number; total: number } | null;
 }) {
   const matured = listing.status === "matured";
+  const stage = projectStage(listing);
+  const settling = stage === "settlement";
+  const owedTotal = Number(listing.settlement_due ?? 0);
+  const shortfall = Math.max(0, owedTotal - Number(listing.pool_value));
+  const myOwed = holding && holding.status === "active" ? settlementOwed(listing, holding) : null;
   const isLoan = listing.funding_model === "fixed_gain";
   const isEquity = listing.funding_model === "equity";
   const health = poolHealth(listing);
@@ -74,29 +86,57 @@ export function ProjectDashboard({
 
   return (
     <div className="space-y-6">
-      <Card className="border-emerald-200 bg-emerald-50/60">
+      <Card className={cn("border-emerald-200 bg-emerald-50/60", settling && "border-amber-200 bg-amber-50/70")}>
         <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
           <div className="flex items-center gap-3">
-            <div className="grid size-10 place-items-center rounded-full bg-emerald-600 text-white">
-              <Hourglass className="size-5" />
+            <div className={cn("grid size-10 place-items-center rounded-full text-white", settling ? "bg-amber-500" : "bg-emerald-600")}>
+              {settling ? <Scale className="size-5" /> : <Hourglass className="size-5" />}
             </div>
             <div>
-              <p className="font-semibold">{matured ? "Project matured" : "Fully funded. Project in progress."}</p>
+              <p className="font-semibold">
+                {matured ? "Settled" : settling ? "Matured. Settlement is open." : "In progress. The DAO is live."}
+              </p>
               <p className="text-sm text-muted-foreground">
                 {matured
-                  ? "Investors were paid out and the project is closed."
-                  : "Investors now hold voting rights. The farmer asks for funds and investors vote, one vote each."}
+                  ? Number(listing.settlement_shortfall ?? 0) > 0
+                    ? `Investors were paid in order and were short by ${formatCurrency(Number(listing.settlement_shortfall))} in total.`
+                    : "Every investor was settled in full and the project is closed."
+                  : settling
+                    ? "The agreement has ended. The business reconciles its accounts, then investors are paid automatically, first come first served."
+                    : "Investors hold voting rights in the DAO. The farmer asks for funds and investors vote, one vote each. Value moves with profit and spending."}
               </p>
             </div>
           </div>
-          {!matured ? <Countdown to={listing.matures_at} prefix="Matures in" closedLabel="Maturing now" className="text-sm font-medium" /> : null}
+          {settling ? (
+            <Countdown to={listing.settlement_ends_at} prefix="Settles in" closedLabel="Settling now" className="text-sm font-medium" />
+          ) : !matured ? (
+            <Countdown to={listing.matures_at} prefix="Matures in" closedLabel="Maturing now" className="text-sm font-medium" />
+          ) : null}
         </CardContent>
-        {!matured ? (
+        {!matured && !settling ? (
           <CardContent className="pt-0">
             <Progress value={progress} className="h-2" />
           </CardContent>
         ) : null}
       </Card>
+
+      {settling ? (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label="Owed to investors" value={formatCurrency(owedTotal)} sub="What the agreement pays" />
+          <Stat label="In the pool" value={formatCurrency(listing.pool_value)} sub="Available to pay" />
+          <Stat
+            label="Shortfall"
+            value={formatCurrency(shortfall)}
+            sub={shortfall > 0 ? "Last in line is paid in part" : "Everyone can be paid"}
+            tone={shortfall > 0 ? "down" : "up"}
+          />
+          <Stat
+            label="Your place in line"
+            value={queue ? `#${queue.position}` : "—"}
+            sub={queue ? `of ${queue.total} investors` : "Not invested"}
+          />
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Pool value" value={formatCurrency(listing.pool_value)} sub={`Raised ${formatCurrency(listing.amount_raised, { compact: true })}`} />
@@ -171,8 +211,8 @@ export function ProjectDashboard({
               </p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">{matured ? "Paid out" : "Current value"}</p>
-              <p className="mt-0.5 font-semibold tabular-nums">{formatCurrency(value)}</p>
+              <p className="text-xs text-muted-foreground">{matured ? "Paid out" : settling ? "You are owed" : "Current value"}</p>
+              <p className="mt-0.5 font-semibold tabular-nums">{formatCurrency(settling && myOwed !== null ? myOwed : value)}</p>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">Dividends received</p>
@@ -184,7 +224,24 @@ export function ProjectDashboard({
         </Card>
       ) : null}
 
-      {isFarmer && !matured ? (
+      {isFarmer && settling ? (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Scale className="size-4" />
+              Reconcile your accounts
+            </CardTitle>
+            <CardDescription>
+              Inject profit now so investors can be paid what they are owed. Settlement runs automatically when the countdown ends.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ReconcileForm listingId={listing.id} shortfall={shortfall} />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {isFarmer && !matured && !settling ? (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-base">
@@ -209,9 +266,13 @@ export function ProjectDashboard({
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <Gavel className="size-4" />
-            Funding proposals
+            DAO: funding proposals
           </CardTitle>
-          <CardDescription>A proposal passes when more than half of all investors approve it.</CardDescription>
+          <CardDescription>
+            {stage === "progress"
+              ? "The DAO is live. A proposal passes when more than half of all investors approve it."
+              : "The DAO closed when the project matured. These are its past proposals."}
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {requests.length === 0 ? (
@@ -254,10 +315,16 @@ export function ProjectDashboard({
                   <p className="truncate text-xs text-muted-foreground">{formatDateTime(event.created_at)}{event.note ? ` · ${event.note}` : ""}</p>
                 </div>
                 <Badge
-                  variant={event.kind === "disbursement" ? "destructive" : event.kind === "raise" || event.kind === "profit" ? "success" : "secondary"}
+                  variant={
+                    event.kind === "disbursement" || event.kind === "loss"
+                      ? "destructive"
+                      : event.kind === "raise" || event.kind === "profit" || event.kind === "reconcile"
+                        ? "success"
+                        : "secondary"
+                  }
                   className="tabular-nums"
                 >
-                  {event.kind === "disbursement" ? "-" : event.kind === "dividend" ? "" : "+"}
+                  {event.kind === "disbursement" || event.kind === "loss" ? "-" : event.kind === "dividend" || event.kind === "settlement" ? "" : "+"}
                   {formatCurrency(event.amount, { compact: true })}
                 </Badge>
               </div>

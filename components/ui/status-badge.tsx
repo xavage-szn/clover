@@ -27,6 +27,11 @@ const styles: Record<string, BadgeProps["variant"]> = {
   under_review: "warning",
   resolved: "success",
   cancelled: "secondary",
+  overdue: "destructive",
+  repaid: "success",
+  live: "success",
+  registered: "warning",
+  queued: "warning",
 };
 
 export function StatusBadge({

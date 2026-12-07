@@ -18,7 +18,9 @@ export function toOpportunity(listing: Listing): MobileOpportunity {
     minimum: 1000,
     duration: `Runs ${formatRuntime(listing.duration_minutes)}`,
     href: `/listings/${listing.id}`,
-    badge: fundingLabel(listing.funding_model),
-    windowEnds: listing.status === "active" ? listing.funding_ends_at : null,
+    badge: fundingLabel(listing.funding_model, listing.company_id),
+    verified: Boolean(listing.company_verified),
+    // Share offerings stay open until sold out, so there is no closing countdown.
+    windowEnds: listing.status === "active" && !listing.company_id ? listing.funding_ends_at : null,
   };
 }

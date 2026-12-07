@@ -140,6 +140,16 @@ export interface Listing {
   status: ListingStatus;
   rejection_reason: string | null;
   image_urls: string[];
+  settlement_started_at?: string | null;
+  settlement_ends_at?: string | null;
+  /** What investors were owed when settlement opened. */
+  settlement_due?: number | null;
+  /** What investors were short by after settlement, if anything. */
+  settlement_shortfall?: number | null;
+  /** Set when this opportunity sells shares of a registered company. */
+  company_id?: string | null;
+  /** Set on lists where verified companies are ranked first. */
+  company_verified?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -159,7 +169,15 @@ export interface Investment {
   created_at: string;
 }
 
-export type PoolEventKind = "raise" | "profit" | "dividend" | "disbursement" | "settlement" | "refund";
+export type PoolEventKind =
+  | "raise"
+  | "profit"
+  | "dividend"
+  | "disbursement"
+  | "settlement"
+  | "refund"
+  | "loss"
+  | "reconcile";
 
 export interface PoolEvent {
   id: string;
@@ -241,6 +259,9 @@ export interface Offer {
   status: OfferStatus;
   latest_message: string | null;
   updated_by: string | null;
+  repay_bank_name?: string | null;
+  repay_account_number?: string | null;
+  repay_account_name?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -446,3 +467,114 @@ export type DisputeWithUsers = Dispute & {
   profiles: Pick<Profile, "id" | "full_name" | "email" | "role"> | null;
   listings: Pick<Listing, "id" | "title"> | null;
 };
+
+export type LoanStatus = "active" | "overdue" | "repaid";
+
+export interface Loan {
+  id: string;
+  listing_id: string;
+  offer_id: string | null;
+  borrower_id: string;
+  lender_id: string;
+  principal: number;
+  rate_pct: number;
+  term_months: number;
+  term_minutes: number;
+  total_due: number;
+  repay_bank_name: string | null;
+  repay_account_number: string | null;
+  repay_account_name: string | null;
+  status: LoanStatus;
+  started_at: string;
+  due_at: string;
+  repaid_at: string | null;
+  repaid_amount: number | null;
+  created_at: string;
+}
+
+export type CompanyStatus = "registered" | "queued" | "live" | "suspended";
+
+export interface Company {
+  id: string;
+  owner_id: string;
+  name: string;
+  ticker: string;
+  sector: string;
+  description: string;
+  initial_price: number;
+  price: number;
+  total_shares: number;
+  market_units: number;
+  liquidity: number;
+  treasury: number;
+  profit_total: number;
+  dividends_total: number;
+  status: CompanyStatus;
+  went_live_at: string | null;
+  last_tick_at: string | null;
+  verified: boolean;
+  verified_at: string | null;
+  deposit: number;
+  queued_at: string | null;
+  queue_release_at: string | null;
+  created_at: string;
+}
+
+export interface CompanyHolding {
+  company_id: string;
+  user_id: string;
+  units: number;
+  cost_basis: number;
+  first_bought_at: string;
+  dividends_received: number;
+}
+
+export interface CompanyTrade {
+  id: string;
+  company_id: string;
+  user_id: string;
+  side: "buy" | "sell";
+  kind: "primary" | "market";
+  units: number;
+  price: number;
+  amount: number;
+  listing_id: string | null;
+  created_at: string;
+}
+
+export interface CompanyPricePoint {
+  id: number;
+  company_id: string;
+  price: number;
+  volume: number;
+  created_at: string;
+}
+
+export interface CompanyEvent {
+  id: number;
+  company_id: string;
+  kind: string;
+  amount: number | null;
+  note: string;
+  created_at: string;
+}
+
+export type ContractKind = "investment" | "loan" | "company" | "shares";
+
+export interface Contract {
+  id: string;
+  ref: string;
+  kind: ContractKind;
+  investor_id: string;
+  counterparty_id: string | null;
+  business_name: string;
+  representative_name: string;
+  title: string;
+  amount: number;
+  listing_id: string | null;
+  company_id: string | null;
+  source_id: string | null;
+  terms: { label: string; value: string }[];
+  signed_at: string;
+  created_at: string;
+}

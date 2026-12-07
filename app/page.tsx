@@ -1,3 +1,4 @@
+import { withVerifiedFirst } from "@/lib/verified";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -70,7 +71,8 @@ async function loadListings(): Promise<FeedListing[]> {
       (farmer) => [farmer.id, farmer]
     )
   );
-  return listings.map((listing) => ({ ...listing, farmer: farmerMap.get(listing.farmer_id) ?? null }));
+  const ranked = await withVerifiedFirst(listings);
+  return ranked.map((listing) => ({ ...listing, farmer: farmerMap.get(listing.farmer_id) ?? null }));
 }
 
 function SectionHeading({

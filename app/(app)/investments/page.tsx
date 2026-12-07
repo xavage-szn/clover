@@ -1,3 +1,4 @@
+import { StageBadge } from "@/components/listings/stage-badge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -142,10 +143,10 @@ export default async function InvestmentsPage() {
                         <div className="flex flex-wrap items-center gap-1.5">
                           {listing ? (
                             <Badge variant="secondary" className="whitespace-nowrap">
-                              {fundingLabel(listing.funding_model)}
+                              {fundingLabel(listing.funding_model, listing.company_id)}
                             </Badge>
                           ) : null}
-                          {listing ? <StatusBadge status={listing.status} /> : null}
+                          {listing ? <StageBadge listing={listing} /> : null}
                         </div>
                         {listing?.status === "active" ? (
                           <div className="mt-2 flex items-center gap-2">

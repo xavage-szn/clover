@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import type { ListingWithFarmer } from "@/lib/types";
 import { withBotFlag } from "@/lib/bots";
+import { withVerifiedFirst } from "@/lib/verified";
 import { ListingsBrowser } from "./listings-browser";
 
 export const dynamic = "force-dynamic";
@@ -24,7 +25,7 @@ export default async function ListingsPage() {
     : ((data ?? []) as unknown as (ListingWithFarmer & { profiles: { email?: string | null } | null })[]).map(
         (row) => withBotFlag(row) as unknown as ListingWithFarmer
       );
-  const listings = live;
+  const listings = await withVerifiedFirst(live);
 
   return <ListingsBrowser listings={listings} />;
 }

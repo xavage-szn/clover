@@ -1,3 +1,4 @@
+import { withVerifiedFirst } from "@/lib/verified";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import type { Listing } from "@/lib/types";
@@ -19,5 +20,5 @@ export default async function InvestPage() {
     .order("created_at", { ascending: false })
     .limit(60);
 
-  return <InvestExplorer listings={(data ?? []) as unknown as Listing[]} />;
+  return <InvestExplorer listings={await withVerifiedFirst((data ?? []) as unknown as Listing[])} />;
 }

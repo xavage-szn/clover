@@ -55,9 +55,8 @@ const PURPOSES = [
 ];
 
 export const FUNDING_WEIGHTS = [
-  { model: "shares" as const, weight: 40 },
-  { model: "equity" as const, weight: 30 },
-  { model: "fixed_gain" as const, weight: 30 },
+  { model: "equity" as const, weight: 40 },
+  { model: "fixed_gain" as const, weight: 60 },
 ];
 
 /** Short projects are common so the full cycle is visible quickly. */

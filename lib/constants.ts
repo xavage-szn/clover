@@ -68,9 +68,9 @@ export const RUNTIME_OPTIONS = [
 ] as const;
 
 export const FUNDING_TYPES = [
-  { value: "shares", label: "Shares", hint: "Priced per share. Shareholders earn dividends from profit." },
+  { value: "shares", label: "Company shares", hint: "Register your company, then sell shares that investors can hold and trade." },
   { value: "equity", label: "Equity", hint: "A stake in the project. Value follows the pool, no dividends." },
-  { value: "fixed_gain", label: "Loan", hint: "Repaid with a fixed gain when the project matures." },
+  { value: "fixed_gain", label: "Loan", hint: "Lenders offer their own interest rate. Each accepted loan is repaid with its own interest." },
 ] as const;
 export const MINIMUM_INVESTMENT = 1000;
 export const MINIMUM_DEPOSIT = 1000;

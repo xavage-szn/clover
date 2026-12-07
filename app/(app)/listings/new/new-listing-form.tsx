@@ -37,7 +37,7 @@ const INITIAL_FORM: FormState = {
   description: "",
   category: "",
   location: "",
-  funding_model: "shares",
+  funding_model: "fixed_gain",
   amount_requested: "",
   equity_offered: "",
   fixed_gain_rate: "",
@@ -239,9 +239,14 @@ export function NewListingForm({ userId, limits }: { userId: string; limits: Pla
                 <Select
                   id="funding-model"
                   value={form.funding_model}
-                  onChange={(event) =>
-                    update("funding_model", event.target.value as FundingModel)
-                  }
+                  onChange={(event) => {
+                    // Company shares start by registering a company, not by filling in this form.
+                    if (event.target.value === "shares") {
+                      router.push("/companies");
+                      return;
+                    }
+                    update("funding_model", event.target.value as FundingModel);
+                  }}
                 >
                   {FUNDING_TYPES.map((type) => (
                     <option key={type.value} value={type.value}>
@@ -297,11 +302,11 @@ export function NewListingForm({ userId, limits }: { userId: string; limits: Pla
             ) : form.funding_model === "fixed_gain" ? (
               <div className="sm:max-w-xs">
                 <FormField
-                  label="Loan gain rate (%)"
+                  label="Asking interest rate (%)"
                   htmlFor="fixed-gain-rate"
                   required
                   error={errors.fixed_gain_rate?.[0]}
-                  hint="Paid on top of the principal when the project matures."
+                  hint="Where lenders start. Each lender can offer a different rate, and you accept the offers you want."
                 >
                   <Input
                     id="fixed-gain-rate"

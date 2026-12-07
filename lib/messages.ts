@@ -8,6 +8,7 @@ export type Conversation = {
   listingId: string;
   listingTitle: string;
   counterpartName: string;
+  counterpartAvatar: string | null;
   counterpartRole: "Farmer" | "Investor";
   isBot: boolean;
   status: OfferStatus;
@@ -46,7 +47,7 @@ export async function loadConversations(client: unknown, userId: string): Promis
   const people = Array.from(new Set(offers.flatMap((offer) => [offer.investor_id, offer.farmer_id])));
   const listings = Array.from(new Set(offers.map((offer) => offer.listing_id)));
   const [{ data: peopleRows }, { data: listingRows }, { data: lastMessages }] = await Promise.all([
-    admin.from("profiles").select("id, full_name, email").in("id", people),
+    admin.from("profiles").select("id, full_name, email, avatar_url").in("id", people),
     admin.from("listings").select("id, title").in("id", listings),
     admin
       .from("offer_messages")
@@ -55,7 +56,7 @@ export async function loadConversations(client: unknown, userId: string): Promis
       .order("created_at", { ascending: false })
       .limit(400),
   ]);
-  const nameById = new Map(((peopleRows ?? []) as { id: string; full_name: string; email: string }[]).map((row) => [row.id, row]));
+  const nameById = new Map(((peopleRows ?? []) as { id: string; full_name: string; email: string; avatar_url: string | null }[]).map((row) => [row.id, row]));
   const titleById = new Map(((listingRows ?? []) as { id: string; title: string }[]).map((row) => [row.id, row.title]));
   const lastByOffer = new Map<string, { sender_id: string; body: string; created_at: string }>();
   for (const row of (lastMessages ?? []) as { offer_id: string; sender_id: string; body: string; created_at: string }[]) {
@@ -83,6 +84,7 @@ export async function loadConversations(client: unknown, userId: string): Promis
       listingId: offer.listing_id,
       listingTitle: titleById.get(offer.listing_id) ?? "Opportunity",
       counterpartName: other?.full_name ?? (iAmInvestor ? "Farmer" : "Investor"),
+      counterpartAvatar: other?.avatar_url ?? null,
       counterpartRole: iAmInvestor ? "Farmer" : "Investor",
       isBot: isBotEmail(other?.email),
       status: offer.status,

@@ -1,5 +1,7 @@
 "use client";
 
+import { VerifiedBadge } from "@/components/ui/verified-badge";
+import { StageBadge } from "@/components/listings/stage-badge";
 import * as React from "react";
 import Link from "next/link";
 import {
@@ -162,8 +164,9 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
                         className="gap-1 text-[11px]"
                       >
                         {listing.funding_model === "fixed_gain" ? <TrendingUp /> : <Sprout />}
-                        {fundingLabel(listing.funding_model)}
+                        {fundingLabel(listing.funding_model, listing.company_id)}
                       </Badge>
+                      <StageBadge listing={listing} className="text-[11px]" />
                       {isNewListing(listing.created_at) ? (
                         <Badge variant="success" className="text-[11px]">
                           New
@@ -172,6 +175,7 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
                     </div>
                     <h2 className="mt-3 line-clamp-2 text-lg font-semibold leading-snug group-hover:underline">
                       {listing.title}
+                      {listing.company_verified ? <VerifiedBadge className="ml-1.5" /> : null}
                     </h2>
                     <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                       {truncate(listing.description, 180)}
@@ -197,7 +201,9 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
                         {listing.status === "active" ? "Closes" : "Runtime"}
                       </dt>
                       <dd className="mt-0.5 flex items-center gap-1.5 font-semibold">
-                        {listing.status === "active" ? (
+                        {listing.status === "active" && listing.company_id ? (
+                          <span>Until sold out</span>
+                        ) : listing.status === "active" ? (
                           <Countdown to={listing.funding_ends_at} closedLabel="Closing" />
                         ) : listing.status === "in_progress" ? (
                           <Countdown to={listing.matures_at} prefix="Matures in" closedLabel="Maturing" />

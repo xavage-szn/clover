@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  Building2,
+  CandlestickChart,
+  FileText,
   Handshake,
+  Landmark,
   MessageSquare,
   Heart,
   LifeBuoy,
@@ -32,6 +36,10 @@ export default async function MorePage() {
     isFarmer
       ? { href: "/my-listings", label: "My opportunities", icon: Sprout }
       : { href: "/investments", label: "My investments", icon: TrendingUp },
+    { href: "/loans", label: "Loans", icon: Landmark },
+    { href: "/trade", label: "Trade", icon: CandlestickChart },
+    ...(isFarmer ? [{ href: "/companies", label: "My companies", icon: Building2 }] : []),
+    { href: "/contracts", label: "Contracts", icon: FileText },
     { href: "/wishlist", label: "Wishlist", icon: Heart },
     { href: "/disbursements", label: isFarmer ? "Funding requests" : "Voting", icon: Vote },
     { href: "/disputes", label: "Disputes", icon: Scale },

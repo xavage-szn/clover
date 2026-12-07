@@ -13,11 +13,11 @@ export function MessagesShell({ list, children }: { list: React.ReactNode; child
   const inThread = pathname !== "/messages" && pathname.startsWith("/messages/");
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
-      <section className={cn("min-w-0", inThread && "hidden lg:block")} aria-label="Conversations">
+    <div className="grid h-full min-h-0 gap-0 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <section className={cn("h-full min-h-0 min-w-0 lg:border-r lg:border-black/10", inThread && "hidden lg:block")} aria-label="Conversations">
         {list}
       </section>
-      <section className={cn("min-w-0", !inThread && "hidden lg:block")} aria-label="Conversation">
+      <section className={cn("h-full min-h-0 min-w-0 lg:pl-6", !inThread && "hidden lg:block")} aria-label="Conversation">
         {children}
       </section>
     </div>

@@ -21,6 +21,11 @@ export default async function AnalyticsPage({ params }: { params: { id: string }
   const user = await getSessionUser();
   const [investors, running] = await Promise.all([loadInvestors(listing.id), loadRunningData(listing)]);
 
+  // Settlement pays investors in the order they came in.
+  const inOrder = [...investors].filter((row) => row.status !== "cancelled").sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const myIndex = user ? inOrder.findIndex((row) => row.investor_id === user.id) : -1;
+  const queue = myIndex >= 0 ? { position: myIndex + 1, total: inOrder.length } : null;
+
   const holding = (user ? investors.find((row) => row.investor_id === user.id) ?? null : null) as unknown as Investment | null;
   const progress = percent(listing.amount_raised, listing.amount_requested);
   const stakeOffered = Number(listing.equity_offered ?? 0);
@@ -85,6 +90,7 @@ export default async function AnalyticsPage({ params }: { params: { id: string }
           requests={running.requests}
           eligibleVoters={investors.length}
           isFarmer={user?.id === listing.farmer_id}
+          queue={queue}
         />
       ) : (
         <Card>

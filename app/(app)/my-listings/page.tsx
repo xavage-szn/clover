@@ -1,3 +1,4 @@
+import { StageBadge } from "@/components/listings/stage-badge";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -107,7 +108,7 @@ export default async function MyListingsPage() {
                         ) : null}
                       </TableCell>
                       <TableCell>
-                        <StatusBadge status={listing.status} />
+                        <StageBadge listing={listing} />
                       </TableCell>
                       <TableCell>
                         <p className="font-medium">{formatCurrency(listing.amount_raised)}</p>

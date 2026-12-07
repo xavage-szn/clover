@@ -10,7 +10,7 @@ import { Progress } from "@/components/ui/progress";
 import { withBotFlag } from "@/lib/bots";
 import { fundingLabel, returnLabel } from "@/lib/listing-meta";
 import { loadPlatformSettings } from "@/lib/settings";
-import { createClient, getSessionUser } from "@/lib/supabase/server";
+import { createClient, getProfile, getSessionUser } from "@/lib/supabase/server";
 import type { ListingWithFarmer } from "@/lib/types";
 import { formatCurrency, formatRuntime, percent } from "@/lib/utils";
 import { OfferForm } from "../offer-form";
@@ -34,6 +34,8 @@ export default async function OfferPage({ params }: { params: { id: string } }) 
     data as unknown as ListingWithFarmer & { profiles: { email?: string | null } | null }
   ) as unknown as ListingWithFarmer;
 
+  const profile = await getProfile();
+  if (listing.company_id) redirect(`/listings/${listing.id}`);
   const limits = await loadPlatformSettings(supabase);
   const { data: held } = await supabase
     .from("investments")
@@ -55,7 +57,7 @@ export default async function OfferPage({ params }: { params: { id: string } }) 
   const open = listing.status === "active";
 
   return (
-    <div className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6">
+    <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6">
       <Link
         href={`/listings/${listing.id}`}
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
@@ -117,6 +119,11 @@ export default async function OfferPage({ params }: { params: { id: string } }) 
             investorLimitPct={limits.max_investor_share_pct}
             allowance={allowance}
             farmerName={listing.profiles?.full_name ?? "the farmer"}
+            repayDefaults={{
+              bank: profile?.bank_name ?? "",
+              account: profile?.bank_account_number ?? "",
+              name: profile?.bank_account_name ?? profile?.full_name ?? "",
+            }}
           />
         ) : (
           <Card>

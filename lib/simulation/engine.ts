@@ -2,6 +2,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { botPassword } from "@/lib/bot-negotiation";
 import { BOT_EMAIL_DOMAIN } from "@/lib/bots";
 import { loadPlatformSettings } from "@/lib/settings";
+import {
+  botBuyOffering,
+  botCompanyProfit,
+  botGoLive,
+  botListShares,
+  botLoanBid,
+  botRegisterCompany,
+  botVerifyCompany,
+  botTradeShares,
+  repayDueLoans,
+} from "@/lib/simulation/lending-market";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   BOT_FARMER_NAMES,
@@ -168,14 +179,48 @@ async function finalizeVotes(db: Db) {
 async function settleMatured(db: Db) {
   const { data } = await db
     .from("listings")
-    .select("id")
+    .select("id, settlement_started_at")
     .eq("status", "in_progress")
     .lte("matures_at", new Date().toISOString());
-  const results = await Promise.allSettled(
-    ((data ?? []) as Row[]).map((row) => rpc(db, "settle_listing", { p_listing_id: row.id }))
-  );
-  const done = results.filter((result) => result.status === "fulfilled").length;
-  return done > 0 ? `Settled ${done} matured project${done === 1 ? "" : "s"}` : null;
+  const rows = (data ?? []) as Row[];
+  const results = await Promise.allSettled(rows.map((row) => rpc(db, "settle_listing", { p_listing_id: row.id })));
+  // The first call on a matured project opens its settlement window. Later calls pay everyone out.
+  const opened = results.filter((result, index) => result.status === "fulfilled" && !rows[index]!.settlement_started_at).length;
+  const paid = results.filter((result) => result.status === "fulfilled" && Number(result.value) > 0).length;
+  const parts = [
+    opened > 0 ? `${opened} project${opened === 1 ? "" : "s"} matured and opened settlement` : null,
+    paid > 0 ? `Settled ${paid} project${paid === 1 ? "" : "s"}, paying investors first come first served` : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(". ") : null;
+}
+
+/** During settlement a demo business injects the profit it earned. Some cover everything, some fall short. */
+async function botReconcile(db: Db, farmerIds: Set<string>) {
+  const { data } = await db
+    .from("listings")
+    .select("id, title, farmer_id, pool_value, settlement_due, settlement_started_at, settlement_ends_at")
+    .eq("status", "in_progress")
+    .not("settlement_started_at", "is", null)
+    .gt("settlement_ends_at", new Date().toISOString());
+  const events: string[] = [];
+  for (const row of ((data ?? []) as Row[]).filter((item) => farmerIds.has(item.farmer_id))) {
+    const start = new Date(row.settlement_started_at).getTime();
+    const end = new Date(row.settlement_ends_at).getTime();
+    // Businesses take their time, then act before the window closes.
+    if ((Date.now() - start) / Math.max(1, end - start) < 0.35) continue;
+    const due = Number(row.settlement_due ?? 0);
+    const coverage = hashFraction(row.id) < 0.25 ? 0.55 + hashFraction(`${row.id}x`) * 0.4 : 1;
+    const target = due * coverage;
+    const gap = target - Number(row.pool_value);
+    if (gap < 1) continue;
+    await rpc(db, "sim_reconcile", { p_listing_id: row.id, p_amount: Math.ceil(gap) });
+    events.push(
+      coverage < 1
+        ? `"${row.title}" injected only ₦${Math.round(gap).toLocaleString("en-NG")} of the ₦${Math.round(due).toLocaleString("en-NG")} owed`
+        : `"${row.title}" reconciled its accounts and injected ₦${Math.round(gap).toLocaleString("en-NG")}`
+    );
+  }
+  return events.length > 0 ? events.join(". ") : null;
 }
 
 async function expireUnfilled(db: Db) {
@@ -213,7 +258,7 @@ async function spawnListing(db: Db, farmers: Bot[], ignoreCap = false) {
   // Only count opportunities the simulation itself created, so demo listings never block new ones.
   const engineFarmers = farmers.filter((bot) => /^farmer\.bot/.test(bot.email));
   const pool = engineFarmers.length > 0 ? engineFarmers : farmers;
-  let forceModel: "shares" | undefined;
+  let forceModel: "fixed_gain" | undefined;
   if (!ignoreCap) {
     const { count } = await db
       .from("listings")
@@ -222,13 +267,13 @@ async function spawnListing(db: Db, farmers: Bot[], ignoreCap = false) {
       .in("farmer_id", pool.map((bot) => bot.id));
     if ((count ?? 0) >= MAX_OPEN_LISTINGS) return null;
   }
-  // Always keep a few share opportunities open, because shares are the dividend-paying type.
-  const { count: shareCount } = await db
+  // Always keep a few loan opportunities open, so lenders have somewhere to compete on rate.
+  const { count: loanCount } = await db
     .from("listings")
     .select("id", { count: "exact", head: true })
     .eq("status", "active")
-    .eq("funding_model", "shares");
-  if ((shareCount ?? 0) < 4) forceModel = "shares";
+    .eq("funding_model", "fixed_gain");
+  if ((loanCount ?? 0) < 4) forceModel = "fixed_gain";
 
   const farmer = pick(pool);
   const limits = await loadPlatformSettings(db);
@@ -247,9 +292,11 @@ async function spawnListing(db: Db, farmers: Bot[], ignoreCap = false) {
 async function botInvest(db: Db, investors: Bot[]) {
   const { data } = await db
     .from("listings")
-    .select("id, title, farmer_id, funding_model, amount_requested, amount_raised, equity_offered, stake_sold, funding_ends_at, created_at")
+    .select("id, title, farmer_id, funding_model, amount_requested, amount_raised, equity_offered, stake_sold, funding_ends_at, created_at, company_id")
     .eq("status", "active");
   const listings = ((data ?? []) as Row[]).filter((row) => {
+    // Loans are bid on by lenders at their own rates, and company shares are bought as shares.
+    if (row.funding_model === "fixed_gain" || row.company_id) return false;
     if (Number(row.amount_requested) - Number(row.amount_raised) < 1) return false;
     // An equity raise with no stake left to sell is finished, whatever money is still open.
     if (row.funding_model === "equity" && Number(row.equity_offered ?? 0) - Number(row.stake_sold ?? 0) < 0.5) return false;
@@ -417,7 +464,7 @@ async function botVote(db: Db, investorIds: Set<string>) {
 async function botProfit(db: Db, farmerIds: Set<string>) {
   const { data } = await db
     .from("listings")
-    .select("id, title, farmer_id, amount_requested, matures_at")
+    .select("id, title, farmer_id, amount_requested, pool_value, matures_at")
     .eq("status", "in_progress");
   const running = ((data ?? []) as Row[]).filter(
     (row) => farmerIds.has(row.farmer_id) && new Date(row.matures_at).getTime() - Date.now() > 5_000
@@ -427,6 +474,15 @@ async function botProfit(db: Db, farmerIds: Set<string>) {
   const listing = pick(running);
   // Some projects trade well and some struggle: the same project keeps its temperament.
   const performance = 0.25 + hashFraction(listing.id) * 1.25;
+
+  // Value goes down as well as up: struggling projects have bad stretches more often.
+  const lossChance = Math.min(0.4, Math.max(0.06, 0.4 * (1.4 - performance)));
+  if (Math.random() < lossChance && Number(listing.pool_value) >= 5000) {
+    const loss = Math.max(1000, round(Number(listing.pool_value) * between(0.03, 0.14), 100));
+    const lost = Number(await rpc(db, "apply_loss", { p_listing_id: listing.id, p_amount: loss }));
+    return lost > 0 ? `"${listing.title}" had a weak stretch and lost ₦${Math.round(lost).toLocaleString("en-NG")} of value` : null;
+  }
+
   if (Math.random() > performance / 1.5) return null;
 
   const amount = Math.max(1000, round(Number(listing.amount_requested) * between(0.03, 0.14) * performance, 100));
@@ -473,7 +529,7 @@ export async function runTick(options: { minGapSeconds?: number } = {}): Promise
         } else {
           const text = message(result.reason);
           // Races between concurrent bots are expected and harmless.
-          if (!/fully funded|not open|closed|already|cannot be disbursed|matured|Insufficient/i.test(text)) errors.push(text);
+          if (!/fully funded|not open|closed|already|cannot be disbursed|matured|Insufficient|Only \d|DAO is only active|only changes while|settlement stage|absorb|available on the market|offering is closed|open for loan|own offering|Investor limit/i.test(text)) errors.push(text);
         }
       }
     };
@@ -483,8 +539,11 @@ export async function runTick(options: { minGapSeconds?: number } = {}): Promise
       await Promise.allSettled([
         finalizeVotes(db),
         settleMatured(db),
+        botReconcile(db, farmerIds),
         expireUnfilled(db),
         approvePending(db),
+        repayDueLoans(db, farmerIds),
+        botGoLive(db),
         topUpInvestors(db, bots.investors).then(() => null),
       ])
     );
@@ -496,11 +555,22 @@ export async function runTick(options: { minGapSeconds?: number } = {}): Promise
       { weight: 3, run: () => botRequestFunds(db, farmerIds) },
       { weight: 5, run: () => botVote(db, investorIds) },
       { weight: 3, run: () => botProfit(db, farmerIds) },
+      { weight: 5, run: () => botLoanBid(db, bots.investors, farmerIds) },
+      { weight: 2, run: () => botListShares(db, farmerIds) },
+      { weight: 4, run: () => botBuyOffering(db, bots.investors) },
+      { weight: 6, run: () => botTradeShares(db, bots.investors) },
+      { weight: 4, run: () => botCompanyProfit(db) },
+      { weight: 2, run: () => botVerifyCompany(db) },
     ];
     const total = table.reduce((sum, entry) => sum + entry.weight, 0);
     const chosen: (() => Promise<string | null>)[] = [];
     // Every tick the bots always put some money to work, so open raises keep filling.
     chosen.push(() => botInvest(db, bots.investors), () => botInvest(db, bots.investors), () => botInvest(db, bots.investors));
+    // Loans keep getting bids, and the share market always has a few companies.
+    chosen.push(() => botLoanBid(db, bots.investors, farmerIds), () => botTradeShares(db, bots.investors));
+    const { count: companyCount } = await db.from("companies").select("id", { count: "exact", head: true });
+    if ((companyCount ?? 0) < 5) chosen.push(() => botRegisterCompany(db, bots.farmers, bots.investors));
+    else if (Math.random() < 0.05) chosen.push(() => botRegisterCompany(db, bots.farmers, bots.investors));
     // And the market never runs dry: keep a healthy number of open raises.
     const { count: openRaises } = await db.from("listings").select("id", { count: "exact", head: true }).eq("status", "active");
     if ((openRaises ?? 0) < 8) chosen.push(() => spawnListing(db, bots.farmers), () => spawnListing(db, bots.farmers));

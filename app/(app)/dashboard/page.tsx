@@ -1,3 +1,4 @@
+import { StageBadge } from "@/components/listings/stage-badge";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
@@ -266,7 +267,7 @@ export default async function DashboardPage() {
                               {formatCurrency(listing.amount_requested)} raised
                             </p>
                           </div>
-                          <StatusBadge status={listing.status} />
+                          <StageBadge listing={listing} />
                         </Link>
                       ))
                     : investments.map((investment) => (

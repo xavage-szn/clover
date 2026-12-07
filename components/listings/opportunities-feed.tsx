@@ -1,5 +1,7 @@
 "use client";
 
+import { VerifiedBadge } from "@/components/ui/verified-badge";
+import { StageBadge } from "@/components/listings/stage-badge";
 import * as React from "react";
 import Link from "next/link";
 import { ArrowUpRight, MapPin, Search, Sprout } from "lucide-react";
@@ -92,12 +94,14 @@ export function OpportunitiesFeed({
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="secondary">{listing.category}</Badge>
                       <Badge variant={listing.funding_model === "fixed_gain" ? "default" : "outline"}>
-                        {fundingLabel(listing.funding_model)}
+                        {fundingLabel(listing.funding_model, listing.company_id)}
                       </Badge>
+                      <StageBadge listing={listing} />
                       {isNewListing(listing.created_at) ? <Badge variant="success">New</Badge> : null}
                     </div>
                     <h3 className="mt-3 line-clamp-2 text-lg font-semibold leading-snug group-hover:underline">
                       {listing.title}
+                      {listing.company_verified ? <VerifiedBadge className="ml-1.5" /> : null}
                     </h3>
                     <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{listing.description}</p>
                   </div>

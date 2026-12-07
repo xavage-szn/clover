@@ -22,6 +22,9 @@ import {
   Bell,
   UserRound,
   MessageSquare,
+  CandlestickChart,
+  FileText,
+  Building2,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "@/components/ui/avatar";
@@ -50,6 +53,10 @@ const farmerNav: NavItem[] = [
   { href: "/my-listings", label: "My opportunities", icon: Sprout },
   { href: "/disbursements", label: "Funding requests", icon: Vote },
   { href: "/listings", label: "Explore", icon: Search },
+  { href: "/loans", label: "Loans", icon: Landmark },
+  { href: "/trade", label: "Trade", icon: CandlestickChart },
+  { href: "/companies", label: "My companies", icon: Building2 },
+  { href: "/contracts", label: "Contracts", icon: FileText },
   { href: "/disputes", label: "Disputes", icon: Scale },
 ];
 
@@ -60,6 +67,9 @@ const investorNav: NavItem[] = [
   { href: "/offers", label: "Offers", icon: Landmark },
   { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/investments", label: "My investments", icon: TrendingUp },
+  { href: "/loans", label: "Loans", icon: Landmark },
+  { href: "/trade", label: "Trade", icon: CandlestickChart },
+  { href: "/contracts", label: "Contracts", icon: FileText },
   { href: "/disbursements", label: "Voting", icon: Vote },
   { href: "/disputes", label: "Disputes", icon: Scale },
 ];

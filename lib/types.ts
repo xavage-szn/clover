@@ -128,6 +128,8 @@ export interface Listing {
   units_sold: number;
   /** Equity only: how much of the stake on offer has been sold, in percent. */
   stake_sold: number;
+  /** What the farmer asked for, when the listing carries Clover's markup on top of it. */
+  ask_amount?: number | null;
   raise_closed_at: string | null;
   pool_value: number;
   dividend_ratio: number;

@@ -261,7 +261,7 @@ export function NewListingForm({ userId, limits }: { userId: string; limits: Pla
                 htmlFor="amount-requested"
                 required
                 error={errors.amount_requested?.[0]}
-                hint="Minimum ₦1,000"
+                hint="Minimum ₦1,000. Clover adds a 10% listing fee on top, so an ask of ₦100,000 is listed at ₦110,000. You receive exactly what you ask for."
               >
                 <Input
                   id="amount-requested"

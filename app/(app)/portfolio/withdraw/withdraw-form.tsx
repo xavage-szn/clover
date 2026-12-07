@@ -64,7 +64,7 @@ export function WithdrawForm({
         label="Amount"
         htmlFor="withdraw-amount"
         required
-        hint={`Available to withdraw: ${formatCurrency(available)}. Money held in escrow stays there.`}
+        hint={`Available to withdraw: ${formatCurrency(available)}. A 1.5% fee is taken from each withdrawal. Money held in escrow stays there.`}
       >
         <div className="relative">
           <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg text-muted-foreground">₦</span>

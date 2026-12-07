@@ -10,9 +10,12 @@ import {
   Banknote,
   Bot,
   Building2,
+  Coins,
   Grid2x2,
   LayoutDashboard,
+  PieChart,
   Scale,
+  Send,
   Sprout,
   Star,
   TrendingUp,
@@ -26,6 +29,9 @@ type Item = { href: string; label: string; icon: LucideIcon };
 /** Every section of the console. The desktop sidebar and the More page both list these. */
 export const ADMIN_SECTIONS: Item[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
+  { href: "/admin/profile", label: "My profile and revenue", icon: Coins },
+  { href: "/admin/send-funds", label: "Send funds", icon: Send },
+  { href: "/admin/shares", label: "Shares we hold", icon: PieChart },
   { href: "/admin/companies", label: "Company approvals", icon: Building2 },
   { href: "/admin/listings", label: "Projects", icon: Sprout },
   { href: "/admin/users", label: "Users", icon: UsersRound },

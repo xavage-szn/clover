@@ -1,19 +1,17 @@
 "use client";
 
 import { VerifiedBadge } from "@/components/ui/verified-badge";
-import { StageBadge } from "@/components/listings/stage-badge";
 import * as React from "react";
 import Link from "next/link";
-import { ArrowUpRight, MapPin, Search, Sprout } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Search, Sprout } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Select } from "@/components/ui/select";
 import { LISTING_CATEGORIES } from "@/lib/constants";
 import { TypeFilterChips, applyTypeFilter, type TypeFilterValue } from "@/components/listings/type-filter";
-import { fundingLabel, isNewListing, returnLabel } from "@/lib/listing-meta";
-import { formatCurrency, formatRuntime, percent } from "@/lib/utils";
+import { returnLabel } from "@/lib/listing-meta";
+import { formatCurrency, percent } from "@/lib/utils";
 import type { Listing } from "@/lib/types";
 
 export type FeedListing = Listing & {
@@ -88,46 +86,27 @@ export function OpportunitiesFeed({
               <li key={listing.id}>
                 <Link
                   href={`/listings/${listing.id}`}
-                  className="group grid gap-4 px-2 py-6 transition-colors hover:bg-white/35 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)] md:items-center md:gap-8"
+                  className="group block px-1 py-4 transition-colors hover:bg-white/35"
                 >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary">{listing.category}</Badge>
-                      <Badge variant={listing.funding_model === "fixed_gain" ? "default" : "outline"}>
-                        {fundingLabel(listing.funding_model, listing.company_id)}
-                      </Badge>
-                      <StageBadge listing={listing} />
-                      {isNewListing(listing.created_at) ? <Badge variant="success">New</Badge> : null}
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <h3 className="truncate text-base font-semibold leading-snug group-hover:underline">
+                        {listing.title}
+                        {listing.company_verified ? <VerifiedBadge className="ml-1.5" /> : null}
+                      </h3>
+                      <p className="mt-1 truncate text-xs text-muted-foreground">
+                        {listing.category} · <span className="font-medium text-foreground/80">{returnLabel(listing)}</span> ·{" "}
+                        {listing.location || listing.farmer?.state || "Nigeria"}
+                      </p>
                     </div>
-                    <h3 className="mt-3 line-clamp-2 text-lg font-semibold leading-snug group-hover:underline">
-                      {listing.title}
-                      {listing.company_verified ? <VerifiedBadge className="ml-1.5" /> : null}
-                    </h3>
-                    <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{listing.description}</p>
-                  </div>
-                  <div className="space-y-1.5 text-sm">
-                    <p className="flex items-center gap-1.5 text-muted-foreground">
-                      <MapPin className="size-3.5" />
-                      {listing.location || listing.farmer?.state || "Nigeria"}
-                    </p>
-                    <p className="font-semibold">
-                      {returnLabel(listing)}
-                      <span className="font-normal text-muted-foreground"> · {formatRuntime(listing.duration_minutes)} run</span>
-                    </p>
-                  </div>
-                  <div>
-                    <div className="mb-1.5 flex items-baseline justify-between gap-2">
-                      <span className="text-lg font-semibold tabular-nums">
-                        {formatCurrency(listing.amount_raised, { compact: true })}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        of {formatCurrency(listing.amount_requested, { compact: true })}
-                      </span>
+                    <div className="shrink-0 text-right">
+                      <p className="text-xs text-muted-foreground">Ask</p>
+                      <p className="text-base font-semibold tabular-nums">{formatCurrency(listing.amount_requested, { compact: true })}</p>
                     </div>
-                    <Progress value={raised} />
-                    <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium">
-                      View opportunity <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                    </span>
+                  </div>
+                  <div className="mt-3 flex items-center gap-3">
+                    <Progress value={raised} className="h-1.5 flex-1" />
+                    <span className="w-10 shrink-0 text-right text-xs font-medium tabular-nums text-muted-foreground">{raised}%</span>
                   </div>
                 </Link>
               </li>

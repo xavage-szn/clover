@@ -1,41 +1,25 @@
 "use client";
 
 import { VerifiedBadge } from "@/components/ui/verified-badge";
-import { StageBadge } from "@/components/listings/stage-badge";
 import * as React from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
-  Clock3,
-  MapPin,
   RotateCcw,
   Search,
   SearchX,
   Sprout,
-  TrendingUp,
 } from "lucide-react";
-import { Avatar } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Select } from "@/components/ui/select";
-import { Countdown } from "@/components/simulation/countdown";
 import { TypeFilterChips, applyTypeFilter, type TypeFilterValue } from "@/components/listings/type-filter";
 import { LISTING_CATEGORIES } from "@/lib/constants";
-import { fundingLabel, isNewListing, returnLabel } from "@/lib/listing-meta";
+import { returnLabel } from "@/lib/listing-meta";
 import { BotBadge } from "@/components/offers/bot-watcher";
 import type { ListingWithFarmer } from "@/lib/types";
-import { formatCurrency, formatRuntime, percent, truncate } from "@/lib/utils";
-
-function locationOf(listing: ListingWithFarmer) {
-  if (listing.location) return listing.location;
-  const farmerLocation = [listing.profiles?.city, listing.profiles?.state]
-    .filter(Boolean)
-    .join(", ");
-  return farmerLocation || "Nigeria";
-}
+import { formatCurrency, percent } from "@/lib/utils";
 
 export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] }) {
   const [query, setQuery] = React.useState("");
@@ -152,92 +136,33 @@ export function ListingsBrowser({ listings }: { listings: ListingWithFarmer[] })
               <li key={listing.id}>
                 <Link
                   href={`/listings/${listing.id}`}
-                  className="group grid gap-5 px-2 py-7 transition-colors hover:bg-white/35 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1.1fr)] md:items-center md:gap-8"
+                  className="group block px-1 py-4 transition-colors hover:bg-white/35"
                 >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="secondary" className="text-[11px]">
-                        {listing.category}
-                      </Badge>
-                      <Badge
-                        variant={listing.funding_model === "fixed_gain" ? "default" : "outline"}
-                        className="gap-1 text-[11px]"
-                      >
-                        {listing.funding_model === "fixed_gain" ? <TrendingUp /> : <Sprout />}
-                        {fundingLabel(listing.funding_model, listing.company_id)}
-                      </Badge>
-                      <StageBadge listing={listing} className="text-[11px]" />
-                      {isNewListing(listing.created_at) ? (
-                        <Badge variant="success" className="text-[11px]">
-                          New
-                        </Badge>
-                      ) : null}
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <h2 className="truncate text-base font-semibold leading-snug group-hover:underline">
+                        {listing.title}
+                        {listing.company_verified ? <VerifiedBadge className="ml-1.5" /> : null}
+                      </h2>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+                        <span>{listing.category}</span>
+                        <span aria-hidden>·</span>
+                        <span className="font-medium text-foreground/80">{returnLabel(listing)}</span>
+                        <span aria-hidden>·</span>
+                        <span className="truncate">{listing.profiles?.full_name ?? "Clover farmer"}</span>
+                        {listing.profiles?.is_bot ? <BotBadge className="ml-0" /> : null}
+                      </p>
                     </div>
-                    <h2 className="mt-3 line-clamp-2 text-lg font-semibold leading-snug group-hover:underline">
-                      {listing.title}
-                      {listing.company_verified ? <VerifiedBadge className="ml-1.5" /> : null}
-                    </h2>
-                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-                      {truncate(listing.description, 180)}
-                    </p>
-                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-                      <Avatar
-                        name={listing.profiles?.full_name}
-                        src={listing.profiles?.avatar_url}
-                        className="size-5 text-[9px]"
-                      />
-                      <span className="truncate">{listing.profiles?.full_name ?? "Clover farmer"}</span>
-                      {listing.profiles?.is_bot ? <BotBadge className="ml-0" /> : null}
+                    <div className="shrink-0 text-right">
+                      <p className="text-xs text-muted-foreground">Ask</p>
+                      <p className="text-base font-semibold tabular-nums">
+                        {formatCurrency(listing.amount_requested, { compact: true })}
+                      </p>
                     </div>
                   </div>
-
-                  <dl className="grid grid-cols-3 gap-4 text-sm md:grid-cols-1 md:gap-3">
-                    <div>
-                      <dt className="text-[11px] uppercase tracking-widest text-muted-foreground">Return</dt>
-                      <dd className="mt-0.5 font-semibold">{returnLabel(listing)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-[11px] uppercase tracking-widest text-muted-foreground">
-                        {listing.status === "active" ? "Closes" : "Runtime"}
-                      </dt>
-                      <dd className="mt-0.5 flex items-center gap-1.5 font-semibold">
-                        {listing.status === "active" && listing.company_id ? (
-                          <span>Until sold out</span>
-                        ) : listing.status === "active" ? (
-                          <Countdown to={listing.funding_ends_at} closedLabel="Closing" />
-                        ) : listing.status === "in_progress" ? (
-                          <Countdown to={listing.matures_at} prefix="Matures in" closedLabel="Maturing" />
-                        ) : (
-                          <>
-                            <Clock3 className="size-3.5 text-muted-foreground" />
-                            {formatRuntime(listing.duration_minutes)}
-                          </>
-                        )}
-                      </dd>
-                    </div>
-                    <div className="min-w-0">
-                      <dt className="text-[11px] uppercase tracking-widest text-muted-foreground">Location</dt>
-                      <dd className="mt-0.5 flex items-center gap-1.5 font-semibold">
-                        <MapPin className="size-3.5 shrink-0 text-muted-foreground" />
-                        <span className="truncate">{locationOf(listing)}</span>
-                      </dd>
-                    </div>
-                  </dl>
-
-                  <div className="space-y-3">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-lg font-semibold tabular-nums">
-                        {formatCurrency(listing.amount_raised, { compact: true })}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {progress}% of {formatCurrency(listing.amount_requested, { compact: true })}
-                      </span>
-                    </div>
-                    <Progress value={progress} />
-                    <span className="inline-flex items-center gap-1.5 text-sm font-medium">
-                      View opportunity
-                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-                    </span>
+                  <div className="mt-3 flex items-center gap-3">
+                    <Progress value={progress} className="h-1.5 flex-1" />
+                    <span className="w-10 shrink-0 text-right text-xs font-medium tabular-nums text-muted-foreground">{progress}%</span>
                   </div>
                 </Link>
               </li>

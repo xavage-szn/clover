@@ -83,7 +83,7 @@ export default async function ListingDetailPage({ params }: { params: { id: stri
             : null;
 
   const metrics: Metric[] = [
-    { label: "Requested", value: formatCurrency(listing.amount_requested, { compact: true }) },
+    { label: listing.ask_amount ? "Ask + listing fee" : "Requested", value: formatCurrency(listing.amount_requested, { compact: true }) },
     { label: "Raised", value: formatCurrency(listing.amount_raised, { compact: true }) },
     { label: "Funded", value: `${percent(listing.amount_raised, listing.amount_requested)}%` },
     { label: "Return", value: returnLabel(listing) },

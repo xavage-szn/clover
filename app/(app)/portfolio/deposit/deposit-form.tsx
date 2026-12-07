@@ -91,7 +91,7 @@ export function DepositForm() {
           </p>
         ) : (
           <p id="deposit-hint" className="mt-3 text-sm text-muted-foreground">
-            Minimum deposit is ₦1,000. Funds appear once the payment is confirmed.
+            Minimum deposit is ₦1,000. A 0.5% fee is taken from each deposit. Funds appear once the payment is confirmed.
           </p>
         )}
       </div>

@@ -35,8 +35,8 @@ type Db = SupabaseClient;
 type Bot = { id: string; email: string; full_name: string };
 type Row = Record<string, any>;
 
-const MIN_FARMERS = 6;
-const MIN_INVESTORS = 10;
+const MIN_FARMERS = 12;
+const MIN_INVESTORS = 24;
 const BOT_WALLET_FLOOR = 150_000;
 const BOT_WALLET_TOPUP = 3_000_000;
 const MAX_OPEN_LISTINGS = 20;
@@ -578,8 +578,9 @@ export async function runTick(options: { minGapSeconds?: number } = {}): Promise
     // Loans keep getting bids, and the share market always has a few companies.
     chosen.push(() => botLoanBid(db, bots.investors, farmerIds), () => botTradeShares(db, bots.investors));
     const { count: companyCount } = await db.from("companies").select("id", { count: "exact", head: true });
-    if ((companyCount ?? 0) < 5) chosen.push(() => botRegisterCompany(db, bots.farmers, bots.investors));
-    else if (Math.random() < 0.05) chosen.push(() => botRegisterCompany(db, bots.farmers, bots.investors));
+    // Keep founding businesses until the market has a healthy number, then keep adding the odd one.
+    if ((companyCount ?? 0) < 12) chosen.push(() => botRegisterCompany(db, bots.farmers, bots.investors));
+    else if (Math.random() < 0.15) chosen.push(() => botRegisterCompany(db, bots.farmers, bots.investors));
     // And the market never runs dry: keep a healthy number of open raises.
     const { count: openRaises } = await db.from("listings").select("id", { count: "exact", head: true }).eq("status", "active");
     if ((openRaises ?? 0) < 8) chosen.push(() => spawnListing(db, bots.farmers), () => spawnListing(db, bots.farmers));
@@ -595,11 +596,14 @@ export async function runTick(options: { minGapSeconds?: number } = {}): Promise
     }
     collect(await Promise.allSettled(chosen.map((run) => run())));
 
+    // A log write that fails would hide everything, so say so on the server too.
     if (events.length > 0) {
-      await db.from("sim_log").insert(events.map((detail) => ({ kind: "event", detail })));
+      const { error } = await db.from("sim_log").insert(events.map((detail) => ({ kind: "event", detail })));
+      if (error) console.error(`[sim] could not write the event log: ${error.message}`);
     }
     if (errors.length > 0) {
-      await db.from("sim_log").insert(errors.slice(0, 3).map((detail) => ({ kind: "error", detail })));
+      const { error } = await db.from("sim_log").insert(errors.slice(0, 3).map((detail) => ({ kind: "error", detail })));
+      if (error) console.error(`[sim] could not write the error log: ${error.message}`, errors.slice(0, 3));
     }
     if (Math.random() < 0.02) {
       await db.from("sim_log").delete().lt("created_at", new Date(Date.now() - 2 * 3_600_000).toISOString());

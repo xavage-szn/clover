@@ -143,7 +143,7 @@ function tickerFor(name: string, attempt: number) {
 /** A demo business registers a company with a ticker and an opening price. */
 export async function botRegisterCompany(db: Db, farmers: Bot[], investors: Bot[] = []) {
   const { count } = await db.from("companies").select("id", { count: "exact", head: true });
-  if ((count ?? 0) >= 8) return null;
+  if ((count ?? 0) >= 30) return null;
   const owned = new Map<string, number>();
   const { data: existing } = await db.from("companies").select("owner_id");
   for (const row of (existing ?? []) as Row[]) owned.set(row.owner_id, (owned.get(row.owner_id) ?? 0) + 1);

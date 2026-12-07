@@ -147,7 +147,8 @@ export async function botRegisterCompany(db: Db, farmers: Bot[], investors: Bot[
   const owned = new Map<string, number>();
   const { data: existing } = await db.from("companies").select("owner_id");
   for (const row of (existing ?? []) as Row[]) owned.set(row.owner_id, (owned.get(row.owner_id) ?? 0) + 1);
-  const pool = farmers.filter((bot) => /^farmer\.bot/.test(bot.email) && (owned.get(bot.id) ?? 0) < 1);
+  // Any demo farmer can found a company, whether the simulation or the seed created the account.
+  const pool = farmers.filter((bot) => (owned.get(bot.id) ?? 0) < 1);
   if (pool.length === 0) return null;
   const owner = pick(pool);
 

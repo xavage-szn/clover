@@ -83,6 +83,23 @@ export async function loadPrices(companyId: string) {
   return rows.map((row) => ({ price: Number(row.price), volume: Number(row.volume), at: row.created_at }));
 }
 
+/** Profit and loss reports for a company, newest first, as the chart needs them. */
+export async function loadChartEvents(companyId: string) {
+  const { data } = await db()
+    .from("company_events")
+    .select("kind, amount, note, created_at")
+    .eq("company_id", companyId)
+    .in("kind", ["profit", "loss"])
+    .order("created_at", { ascending: false })
+    .limit(150);
+  return ((data ?? []) as unknown as { kind: string; amount: number | null; note: string; created_at: string }[]).map((row) => ({
+    kind: row.kind,
+    amount: row.amount === null ? null : Number(row.amount),
+    note: row.note,
+    at: row.created_at,
+  }));
+}
+
 export async function loadRecentTrades(companyId: string) {
   const { data } = await db()
     .from("company_trades")

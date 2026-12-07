@@ -11,7 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
-import { loadCompanyByTicker, loadPrices, loadRecentTrades } from "@/lib/market-data";
+import { PriceDrivers } from "@/components/trade/price-drivers";
+import { loadChartEvents, loadCompanyByTicker, loadPrices, loadRecentTrades } from "@/lib/market-data";
 import { createClient, getProfile } from "@/lib/supabase/server";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 import type { CompanyEvent, CompanyHolding } from "@/lib/types";
@@ -31,8 +32,9 @@ export default async function CompanyTradePage({ params }: { params: { ticker: s
   if (!company) notFound();
 
   const supabase = createClient() as unknown as SupabaseClient;
-  const [prices, trades, holdingResult, walletResult, eventsResult, offeringResult, contractsResult] = await Promise.all([
+  const [prices, chartEvents, trades, holdingResult, walletResult, eventsResult, offeringResult, contractsResult] = await Promise.all([
     loadPrices(company.id),
+    loadChartEvents(company.id),
     loadRecentTrades(company.id),
     supabase.from("company_holdings").select("*").eq("company_id", company.id).eq("user_id", profile.id).maybeSingle(),
     supabase.from("wallets").select("balance").eq("user_id", profile.id).maybeSingle(),
@@ -96,7 +98,7 @@ export default async function CompanyTradePage({ params }: { params: { ticker: s
         <div className="space-y-6">
           <Card className="">
             <CardContent className="pt-6">
-              <PriceChart points={prices} />
+              <PriceChart points={prices} events={chartEvents} totalShares={Number(company.total_shares)} />
             </CardContent>
           </Card>
 
@@ -108,6 +110,8 @@ export default async function CompanyTradePage({ params }: { params: { ticker: s
               </li>
             ))}
           </ul>
+
+          <PriceDrivers points={prices} events={chartEvents} limit={8} />
 
           <div className="grid gap-6 md:grid-cols-2">
             <section aria-label="Recent trades">

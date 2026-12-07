@@ -5,7 +5,8 @@ import { ArrowLeft } from "lucide-react";
 import { PriceChart } from "@/components/trade/price-chart";
 import { AutoRefresh } from "@/components/trade/auto-refresh";
 import { requireAdminPage } from "@/lib/admin/guard";
-import { loadCompanyByTicker, loadPrices, loadRecentTrades } from "@/lib/market-data";
+import { PriceDrivers } from "@/components/trade/price-drivers";
+import { loadChartEvents, loadCompanyByTicker, loadPrices, loadRecentTrades } from "@/lib/market-data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 import { SellPanel } from "../sell-panel";
@@ -18,8 +19,9 @@ export default async function AdminShareDetailPage({ params }: { params: { ticke
   if (!company) notFound();
 
   const db = createAdminClient() as unknown as SupabaseClient;
-  const [prices, trades, holding, fees] = await Promise.all([
+  const [prices, chartEvents, trades, holding, fees] = await Promise.all([
     loadPrices(company.id),
+    loadChartEvents(company.id),
     loadRecentTrades(company.id),
     db.from("company_holdings").select("units, dividends_received").eq("company_id", company.id).eq("user_id", admin.id).maybeSingle(),
     db.from("platform_fees").select("id, units, amount, created_at").eq("kind", "shares").eq("company_id", company.id).order("created_at", { ascending: false }).limit(10),
@@ -72,7 +74,8 @@ export default async function AdminShareDetailPage({ params }: { params: { ticke
       </dl>
 
       <div className="mt-6">
-        <PriceChart points={prices} />
+        <PriceChart points={prices} events={chartEvents} totalShares={Number(company.total_shares)} />
+        <PriceDrivers className="mt-6" points={prices} events={chartEvents} limit={6} />
       </div>
 
       {units >= 1 && String(company.status) === "live" ? (

@@ -6,7 +6,8 @@ import { AutoRefresh } from "@/components/trade/auto-refresh";
 import { PriceChart } from "@/components/trade/price-chart";
 import { VerifiedBadge } from "@/components/ui/verified-badge";
 import { requireAdminPage } from "@/lib/admin/guard";
-import { loadCompanyByTicker, loadPrices, loadRecentTrades } from "@/lib/market-data";
+import { PriceDrivers } from "@/components/trade/price-drivers";
+import { loadChartEvents, loadCompanyByTicker, loadPrices } from "@/lib/market-data";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cn, formatCurrency, formatDateTime } from "@/lib/utils";
 
@@ -20,9 +21,9 @@ export default async function AdminCompanyPage({ params }: { params: { ticker: s
   const row = company as unknown as Record<string, any>;
 
   const db = createAdminClient() as unknown as SupabaseClient;
-  const [prices, trades, holders, owner] = await Promise.all([
+  const [prices, chartEvents, holders, owner] = await Promise.all([
     loadPrices(company.id),
-    loadRecentTrades(company.id),
+    loadChartEvents(company.id),
     db
       .from("company_holdings")
       .select("units, profiles(full_name)")
@@ -89,7 +90,7 @@ export default async function AdminCompanyPage({ params }: { params: { ticker: s
 
       <div className="mt-3 grid min-h-0 flex-1 gap-x-8 gap-y-3 overflow-hidden lg:grid-cols-2">
         <div className="min-h-0 overflow-hidden">
-          <PriceChart points={prices} />
+          <PriceChart points={prices} events={chartEvents} totalShares={shares} />
         </div>
 
         <div className="min-h-0 space-y-3 overflow-hidden">
@@ -128,22 +129,7 @@ export default async function AdminCompanyPage({ params }: { params: { ticker: s
             )}
           </section>
 
-          <section className="hidden lg:block">
-            <h2 className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Latest trades</h2>
-            {trades.length === 0 ? (
-              <p className="mt-1 text-sm text-muted-foreground">No trades yet.</p>
-            ) : (
-              <ul className="mt-1 divide-y divide-black/10 border-y border-black/10 text-sm">
-                {trades.slice(0, 3).map((trade) => (
-                  <li key={trade.id} className="flex items-center justify-between gap-4 py-1.5">
-                    <span className={cn("font-medium capitalize", trade.side === "buy" ? "text-emerald-700" : "text-destructive")}>
-                      {trade.side} <span className="font-normal text-muted-foreground">{Number(trade.units).toLocaleString("en-NG")} at {formatCurrency(Number(trade.price))}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          <PriceDrivers className="hidden lg:block" points={prices} events={chartEvents} limit={3} />
         </div>
       </div>
     </div>

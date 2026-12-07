@@ -4,45 +4,11 @@ import * as React from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import {
-  Activity,
-  BarChart3,
-  Banknote,
-  Bot,
-  Building2,
-  Coins,
-  Grid2x2,
-  LayoutDashboard,
-  PieChart,
-  Scale,
-  Send,
-  Sprout,
-  Star,
-  TrendingUp,
-  UsersRound,
-  type LucideIcon,
-} from "lucide-react";
+import { BarChart3, Building2, Grid2x2, LayoutDashboard, UsersRound } from "lucide-react";
+import { ADMIN_SECTIONS, type AdminSection } from "@/lib/admin/sections";
 import { cn } from "@/lib/utils";
 
-type Item = { href: string; label: string; icon: LucideIcon };
-
-/** Every section of the console. The desktop sidebar and the More page both list these. */
-export const ADMIN_SECTIONS: Item[] = [
-  { href: "/admin", label: "Overview", icon: LayoutDashboard },
-  { href: "/admin/profile", label: "My profile and revenue", icon: Coins },
-  { href: "/admin/send-funds", label: "Send funds", icon: Send },
-  { href: "/admin/shares", label: "Shares we hold", icon: PieChart },
-  { href: "/admin/companies", label: "Company approvals", icon: Building2 },
-  { href: "/admin/listings", label: "Projects", icon: Sprout },
-  { href: "/admin/users", label: "Users", icon: UsersRound },
-  { href: "/admin/investments", label: "Investments", icon: TrendingUp },
-  { href: "/admin/payouts", label: "Funding requests", icon: Banknote },
-  { href: "/admin/disputes", label: "Disputes", icon: Scale },
-  { href: "/admin/reviews", label: "Reviews and risk", icon: Star },
-  { href: "/admin/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/admin/events", label: "Live events", icon: Activity },
-  { href: "/admin/simulation", label: "Bots and limits", icon: Bot },
-];
+type Item = AdminSection;
 
 const TABS: Item[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },

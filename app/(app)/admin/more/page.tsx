@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { ADMIN_SECTIONS } from "@/components/admin/admin-nav";
+import { ADMIN_SECTIONS } from "@/lib/admin/sections";
 import { requireAdminPage } from "@/lib/admin/guard";
 
 export const dynamic = "force-dynamic";

@@ -1,7 +1,8 @@
 import { requireAdminPage } from "@/lib/admin/guard";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ChartSwitcher, type ChartSpec } from "@/components/admin/chart-switcher";
+import { GrowthCurve, type CurveSeries } from "@/components/admin/growth-curve";
+import { MiniDonut } from "@/components/admin/mini-donut";
 import { averageRating } from "@/lib/admin/risk";
 import { fundingLabel } from "@/lib/listing-meta";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -101,7 +102,14 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
   );
   const eventSeries = bucketize(events, start, size, range.buckets, () => 1);
   const labels = Array.from({ length: range.buckets }, (_, index) => bucketLabel(start, size, index, key));
-  const toPoints = (series: number[]) => series.map((value, index) => ({ label: index % 2 === 0 || range.buckets <= 12 ? (labels[index] ?? "") : "", value }));
+  const toPoints = (series: number[]) => series.map((value, index) => ({ label: labels[index] ?? "", value }));
+  // Running totals start from what existed before the range, so a growth curve continues rather than restarting at zero.
+  const cumulative = (series: number[], before: number) => {
+    let sum = before;
+    return series.map((value) => (sum += value));
+  };
+  const investedBefore = investments.filter((item) => new Date(item.created_at).getTime() < start).reduce((sum, item) => sum + Number(item.amount), 0);
+  const usersBefore = profiles.filter((item) => new Date(item.created_at).getTime() < start).length;
 
   const statusCounts = new Map<string, number>();
   for (const listing of listings) statusCounts.set(listing.status, (statusCounts.get(listing.status) ?? 0) + 1);
@@ -120,26 +128,34 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
     { label: "Projects", value: String(listings.length), hint: `${statusCounts.get("active") ?? 0} raising` },
   ];
 
-  const charts: ChartSpec[] = [
-    { id: "volume", label: "Volume", caption: `${range.label}: money invested per interval`, points: toPoints(volumeSeries), money: true },
-    { id: "events", label: "Events", caption: `${range.label}: everything recorded per interval`, points: toPoints(eventSeries), barClassName: "bg-sky-600" },
-    { id: "users", label: "New users", caption: `${range.label}: signups per interval`, points: toPoints(signupSeries), barClassName: "bg-amber-500" },
-    {
-      id: "status",
-      label: "Projects",
-      caption: "Where every project is in its life",
-      points: statusOrder.map((status) => ({ label: status.replace("_", " "), value: statusCounts.get(status) ?? 0 })),
-      barClassName: "bg-violet-600",
-    },
-    {
-      id: "type",
-      label: "By type",
-      caption: "Money raised by funding type",
-      points: (["shares", "equity", "fixed_gain"] as const).map((model) => ({ label: fundingLabel(model), value: typeRaised.get(model) ?? 0 })),
-      barClassName: "bg-emerald-600",
-      money: true,
-    },
+  const curves: CurveSeries[] = [
+    { id: "total", label: "Total invested", caption: "Money invested on the platform so far", points: toPoints(cumulative(volumeSeries, investedBefore)), color: "#059669", money: true },
+    { id: "volume", label: "Volume", caption: `${range.label}: money invested per interval`, points: toPoints(volumeSeries), color: "#0284c7", money: true },
+    { id: "users", label: "Users", caption: "People on the platform so far", points: toPoints(cumulative(signupSeries, usersBefore)), color: "#d97706" },
+    { id: "events", label: "Activity", caption: `${range.label}: everything recorded per interval`, points: toPoints(eventSeries), color: "#7c3aed" },
   ];
+
+  const stageSlices = [
+    { label: "Raising", value: statusCounts.get("active") ?? 0, color: "#059669" },
+    { label: "Running", value: statusCounts.get("in_progress") ?? 0, color: "#0284c7" },
+    { label: "Settled", value: statusCounts.get("matured") ?? 0, color: "#7c3aed" },
+    { label: "In review", value: statusCounts.get("pending_review") ?? 0, color: "#d97706" },
+    { label: "Closed", value: (statusCounts.get("closed") ?? 0) + (statusCounts.get("rejected") ?? 0), color: "#94a3b8" },
+  ];
+  const typeSlices = (["equity", "fixed_gain", "shares"] as const).map((model, index) => ({
+    label: fundingLabel(model),
+    value: typeRaised.get(model) ?? 0,
+    color: ["#059669", "#0284c7", "#d97706"][index]!,
+    display: formatCurrency(typeRaised.get(model) ?? 0, { compact: true }),
+  }));
+  const requestCounts = new Map<string, number>();
+  for (const request of requests) requestCounts.set(request.status, (requestCounts.get(request.status) ?? 0) + 1);
+  const requestSlices = [
+    { label: "Paid out", value: (requestCounts.get("disbursed") ?? 0) + (requestCounts.get("approved") ?? 0), color: "#059669" },
+    { label: "Voting", value: requestCounts.get("pending") ?? 0, color: "#0284c7" },
+    { label: "Rejected", value: requestCounts.get("rejected") ?? 0, color: "#e11d48" },
+  ];
+  const sum = (items: { value: number }[]) => items.reduce((total, item) => total + item.value, 0);
 
   return (
     <div className="admin-fit flex flex-col">
@@ -171,8 +187,18 @@ export default async function AdminAnalyticsPage({ searchParams }: { searchParam
         ))}
       </dl>
 
-      <div className="mt-4 flex min-h-0 flex-1 flex-col">
-        <ChartSwitcher charts={charts} />
+      <div className="mt-3 grid min-h-0 flex-1 gap-x-8 gap-y-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <GrowthCurve series={curves} className="min-h-0" />
+        <div className="grid shrink-0 grid-cols-2 gap-x-4 gap-y-3 lg:flex lg:min-h-0 lg:flex-col lg:justify-between lg:gap-0 lg:border-l lg:border-black/10 lg:pl-8">
+          <MiniDonut title="Projects by stage" slices={stageSlices} centerValue={String(sum(stageSlices))} centerLabel="projects" />
+          <MiniDonut
+            title="Raised by type"
+            slices={typeSlices}
+            centerValue={formatCurrency(sum(typeSlices), { compact: true })}
+            centerLabel="raised"
+          />
+          <MiniDonut className="max-lg:hidden" title="Funding requests" slices={requestSlices} centerValue={String(sum(requestSlices))} centerLabel="requests" />
+        </div>
       </div>
     </div>
   );

@@ -605,6 +605,18 @@ export async function runTick(options: { minGapSeconds?: number } = {}): Promise
       const { error } = await db.from("sim_log").insert(errors.slice(0, 3).map((detail) => ({ kind: "error", detail })));
       if (error) console.error(`[sim] could not write the error log: ${error.message}`, errors.slice(0, 3));
     }
+    // Demo accounts get a notification for everything they do. Nobody reads them, and they were most of the rows
+    // in the database, so keep only the last half hour.
+    if (Math.random() < 0.15) {
+      const botIds = [...bots.farmers, ...bots.investors].map((bot) => bot.id);
+      for (let start = 0; start < botIds.length; start += 80) {
+        await db
+          .from("notifications")
+          .delete()
+          .in("user_id", botIds.slice(start, start + 80))
+          .lt("created_at", new Date(Date.now() - 30 * 60_000).toISOString());
+      }
+    }
     if (Math.random() < 0.02) {
       await db.from("sim_log").delete().lt("created_at", new Date(Date.now() - 2 * 3_600_000).toISOString());
       await db.from("platform_events").delete().lt("created_at", new Date(Date.now() - 12 * 3_600_000).toISOString());

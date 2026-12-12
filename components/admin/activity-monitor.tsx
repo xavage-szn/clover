@@ -95,7 +95,7 @@ export async function ActivityMonitor() {
 
   return (
     <Card>
-      <LiveRefresh pollSeconds={10} />
+      <LiveRefresh pollSeconds={20} />
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Activity className="size-4" />

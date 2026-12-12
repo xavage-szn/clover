@@ -7,7 +7,7 @@ type TickResponse = { ran?: boolean; events?: string[]; reason?: string };
 
 /**
  * Keeps the simulated market moving while the app is open. It asks the server for a tick at
- * random 4 to 10 second intervals, only while this tab is visible. The database allows one tick
+ * random 7 to 14 second intervals, only while this tab is visible. The database allows one tick
  * per few seconds across every tab, so opening several tabs does not speed anything up.
  */
 export function SimulationDriver() {
@@ -30,7 +30,7 @@ export function SimulationDriver() {
           // A missed tick is harmless. The next one will catch up.
         }
       }
-      if (!cancelled) timer = window.setTimeout(tick, 4000 + Math.random() * 6000);
+      if (!cancelled) timer = window.setTimeout(tick, 7000 + Math.random() * 7000);
     }
 
     timer = window.setTimeout(tick, 1500);

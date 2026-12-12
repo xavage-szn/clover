@@ -14,11 +14,15 @@ export const metadata: Metadata = {
 
 export default async function ListingsPage() {
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from("listings")
-    .select("*, profiles(id, full_name, avatar_url, city, state, email)")
-    .in("status", ["active", "in_progress", "matured"])
-    .order("created_at", { ascending: false });
+  // Open and running projects come first. Finished ones are only the most recent few, because loading
+  // every project ever made on each visit is what slows the site down and burns the database's data allowance.
+  const columns = "*, profiles(id, full_name, avatar_url, city, state, email)";
+  const [openResult, finishedResult] = await Promise.all([
+    supabase.from("listings").select(columns).in("status", ["active", "in_progress"]).order("created_at", { ascending: false }).limit(150),
+    supabase.from("listings").select(columns).eq("status", "matured").order("created_at", { ascending: false }).limit(30),
+  ]);
+  const error = openResult.error;
+  const data = [...(openResult.data ?? []), ...(finishedResult.data ?? [])];
 
   const live = error
     ? []

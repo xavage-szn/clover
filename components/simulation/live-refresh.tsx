@@ -10,7 +10,7 @@ const TABLES = ["listings", "disbursement_requests", "disbursement_votes", "pool
  * Refreshes the page's server data when the market changes, even if another tab or the
  * scheduler caused the change. Falls back to a slow poll if realtime is unavailable.
  */
-export function LiveRefresh({ pollSeconds = 20 }: { pollSeconds?: number }) {
+export function LiveRefresh({ pollSeconds = 45 }: { pollSeconds?: number }) {
   const router = useRouter();
 
   React.useEffect(() => {
@@ -27,7 +27,7 @@ export function LiveRefresh({ pollSeconds = 20 }: { pollSeconds?: number }) {
       pending = window.setTimeout(() => {
         pending = undefined;
         if (document.visibilityState === "visible") router.refresh();
-      }, 1500);
+      }, 6000);
     };
 
     const channel = supabase?.channel("clover-live") ?? null;
